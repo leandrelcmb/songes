@@ -23,13 +23,11 @@ rien installer.
 exigent que l'app soit servie en `https://` (ou `http://localhost`) pour
 proposer l'installation. Il faut donc l'héberger quelque part.
 
-Le plus simple, vu que Vercel est déjà utilisé sur les autres projets :
+Le projet est déployé sur **Vercel**, connecté au dépôt
+[leandrelcmb/songes](https://github.com/leandrelcmb/songes) : chaque `git push`
+sur `main` redéploie tout seul.
 
-```bash
-npx vercel --prod
-```
-
-Ouvrez ensuite l'URL sur le téléphone :
+Ouvrez ensuite l'URL de production sur le téléphone :
 
 - **Android / Chrome** : un bandeau « Installer » apparaît en bas de l'app. Sinon,
   menu ⋮ → « Installer l'application ».
@@ -183,6 +181,7 @@ npm install
 | `index.html` | L'app entière : données, style et logique. Suffit à elle seule pour consulter |
 | `manifest.webmanifest` | Décrit l'app pour l'installation (nom, icônes, plein écran) |
 | `sw.js` | Service worker : met l'app en cache pour le hors-ligne |
+| `vercel.json` | Config de déploiement : sert le dossier tel quel, et empêche le CDN de mettre en cache `index.html`, `sw.js` et le manifest (sinon les mises à jour mettraient des heures à arriver sur les téléphones) |
 | `icones/` | Icônes de l'écran d'accueil (192, 512, 180, et une version « maskable ») |
 | `songes_bestiaire.xlsx` | Le même bestiaire en tableur : 75 lignes, 18 colonnes, groupées par catégorie puis par ordre alphabétique |
 | `build-xlsx.mjs` | Régénère le .xlsx depuis `index.html` |
