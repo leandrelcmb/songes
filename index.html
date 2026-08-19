@@ -1,0 +1,3010 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bestiaire des Songes</title>
+
+<!-- ---- Installation en application ---- -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1B1310">
+<meta name="description" content="Les monstres du mode Songes de Dofus : pièges, OS, invulnérabilités et conseils tactiques.">
+<!-- iOS ne lit pas le manifest : il faut ces balises pour un rendu plein écran -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Songes">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="icon" href="icones/icone-192.png">
+
+<style>
+/* ------------------------------------------------------------------
+   BESTIAIRE DES SONGES — application mobile
+   Direction artistique inspirée des interfaces Dofus : parchemin et
+   bois sombre, ornements dorés, typo serif. Aucun asset externe :
+   tout est en CSS et en SVG dessiné à la main.
+
+   Conçu mobile d'abord : cibles tactiles larges, barre de recherche
+   collante, fiche en feuille qui monte du bas. Le desktop se contente
+   d'élargir la grille.
+   ------------------------------------------------------------------ */
+
+:root {
+  --bois-noir:      #14100D;
+  --bois-sombre:    #1B1310;
+  --bois:           #2A1E17;
+  --bois-clair:     #3A2A1A;
+  --parchemin:      #E8D9B5;
+  --parchemin-fonce:#C9B78C;
+
+  --or:             #C9A227;
+  --or-clair:       #E8C766;
+  --or-sombre:      #8A6D18;
+
+  --faible:         #4E8B4A;
+  --moyen:          #C9922A;
+  --fort:           #A8322A;
+
+  --os:             #E0483C;
+  --invul:          #5B9BD5;
+  --piege:          #E8A33D;
+  --delock:         #7EC48F;
+  --tactique:       #A898D6;
+  --note:           #7ABEC8;
+
+  --terre:          #8B6914;
+  --feu:            #C0392B;
+  --eau:            #2980B9;
+  --air:            #27AE60;
+  --neutre:         #95A5A6;
+
+  --serif: Georgia, 'Times New Roman', 'Palatino Linotype', serif;
+
+  /* Encoches et barres système des téléphones */
+  --haut:    env(safe-area-inset-top, 0px);
+  --bas:     env(safe-area-inset-bottom, 0px);
+  --gauche:  env(safe-area-inset-left, 0px);
+  --droite:  env(safe-area-inset-right, 0px);
+
+  /* Toute cible tactile fait au moins ça : en dessous, on rate son appui */
+  --touche: 44px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: var(--serif);
+  color: var(--parchemin);
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(201,162,39,.07), transparent 55%),
+    radial-gradient(ellipse at 80% 100%, rgba(168,50,42,.06), transparent 55%),
+    repeating-linear-gradient(96deg, rgba(0,0,0,.16) 0 2px, transparent 2px 7px),
+    linear-gradient(175deg, #221812 0%, var(--bois-sombre) 45%, var(--bois-noir) 100%);
+  background-attachment: fixed;
+  min-height: 100svh;
+  padding-bottom: calc(2rem + var(--bas));
+  -webkit-font-smoothing: antialiased;
+  /* Pas de flash bleu au toucher : on gère nos propres états actifs */
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+/* Filet de sécurité contre un débordement latéral.
+   « clip » et non « hidden » : hidden créerait un conteneur de
+   défilement, ce qui casserait le position:sticky de la barre. */
+body { overflow-x: clip; }
+
+.wrap {
+  padding-left: calc(.85rem + var(--gauche));
+  padding-right: calc(.85rem + var(--droite));
+  max-width: 1180px; margin: 0 auto;
+}
+
+/* ---------------------------- EN-TÊTE ---------------------------- */
+/* Le titre défile et disparaît : sur un petit écran, la place sert
+   aux monstres, pas à la décoration. */
+
+header {
+  text-align: center;
+  padding: calc(1.3rem + var(--haut)) 1rem .9rem;
+}
+
+h1 {
+  font-size: clamp(1.35rem, 6.5vw, 2.1rem);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  font-weight: 400;
+  color: var(--or-clair);
+  text-shadow: 0 2px 0 #000, 0 0 26px rgba(201,162,39,.32);
+  line-height: 1.15;
+}
+
+.filet {
+  display: flex; align-items: center; justify-content: center;
+  gap: .8rem; margin: .55rem auto 0; max-width: 420px;
+}
+.filet::before, .filet::after {
+  content: ''; flex: 1; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--or-sombre), var(--or), var(--or-sombre), transparent);
+}
+.filet span { color: var(--or); font-size: .8rem; }
+
+.sous-titre {
+  margin-top: .6rem; font-size: .8rem; font-style: italic;
+  color: var(--parchemin-fonce); opacity: .8;
+}
+
+/* ------------------- BARRE COLLANTE : RECHERCHE ------------------ */
+/* Elle reste accessible quel que soit le défilement : en plein combat
+   on ne veut jamais avoir à remonter la page pour chercher. */
+
+.barre {
+  position: sticky; top: 0; z-index: 20;
+  padding: .6rem 0 .5rem;
+  background: linear-gradient(180deg, rgba(20,16,13,.97) 72%, rgba(20,16,13,0));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.recherche-champ {
+  position: relative; display: flex; align-items: center;
+  margin: 0 calc(.85rem + var(--gauche)) 0 calc(.85rem + var(--droite));
+}
+
+.recherche-champ .loupe {
+  position: absolute; left: .95rem; width: 19px; height: 19px;
+  color: var(--or-sombre); pointer-events: none;
+}
+
+#recherche {
+  width: 100%;
+  min-height: var(--touche);
+  padding: .8rem 3rem .8rem 2.85rem;
+  font-family: var(--serif);
+  /* 16px minimum : en dessous, iOS zoome tout seul à la sélection */
+  font-size: 16px;
+  color: var(--parchemin);
+  background: linear-gradient(180deg, #100C09, #1D1510);
+  border: 2px solid var(--or-sombre);
+  border-radius: 10px;
+  box-shadow: inset 0 3px 12px rgba(0,0,0,.75);
+  outline: none;
+  transition: border-color .18s, box-shadow .18s;
+  -webkit-appearance: none; appearance: none;
+}
+#recherche::placeholder { color: #7A6A52; font-style: italic; }
+#recherche:focus {
+  border-color: var(--or);
+  box-shadow: inset 0 3px 12px rgba(0,0,0,.75), 0 0 16px rgba(201,162,39,.26);
+}
+
+#vider {
+  position: absolute; right: .3rem;
+  width: var(--touche); height: var(--touche);
+  display: none; align-items: center; justify-content: center;
+  background: none; border: none; cursor: pointer;
+  color: var(--or-sombre); font-size: 1.5rem; line-height: 1;
+  font-family: var(--serif);
+}
+#vider.visible { display: flex; }
+#vider:active { color: var(--or-clair); }
+
+/* ----------------------------- FILTRES --------------------------- */
+/* Ils défilent horizontalement au lieu de s'empiler : sur mobile,
+   trois lignes de pastilles mangeraient la moitié de l'écran. */
+
+.filtres-ligne {
+  display: flex; gap: .4rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: .5rem calc(.85rem + var(--droite)) .1rem calc(.85rem + var(--gauche));
+  scrollbar-width: none;
+}
+.filtres-ligne::-webkit-scrollbar { display: none; }
+
+.chip {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  display: inline-flex; align-items: center; gap: .38rem;
+  min-height: 38px;
+  padding: .4rem .8rem;
+  font-family: var(--serif); font-size: .84rem;
+  color: var(--parchemin-fonce);
+  background: linear-gradient(180deg, var(--bois-clair), var(--bois));
+  border: 1px solid #4A3722; border-radius: 999px;
+  cursor: pointer; user-select: none; white-space: nowrap;
+  transition: transform .12s, background .16s, color .16s, border-color .16s;
+}
+.chip:active { transform: scale(.95); }
+.chip svg { width: 15px; height: 15px; flex: 0 0 auto; }
+
+.chip.actif {
+  color: #1B1310; font-weight: bold;
+  background: linear-gradient(180deg, var(--or-clair), var(--or));
+  border-color: var(--or-clair);
+}
+.chip.actif.f-os     { background: linear-gradient(180deg, #F0685C, var(--os));     border-color: #F0685C; color: #fff; }
+.chip.actif.f-invul  { background: linear-gradient(180deg, #7BB4E8, var(--invul));  border-color: #7BB4E8; color: #10202E; }
+.chip.actif.f-delock { background: linear-gradient(180deg, #9BD9A9, var(--delock)); border-color: #9BD9A9; color: #10261A; }
+.chip.actif.f-piege  { background: linear-gradient(180deg, #F5BC63, var(--piege));  border-color: #F5BC63; color: #2A1B05; }
+.chip.actif.f-fort   { background: linear-gradient(180deg, #C7534A, var(--fort));   border-color: #C7534A; color: #fff; }
+.chip.actif.f-perso  { background: linear-gradient(180deg, #9FD6DE, var(--note));   border-color: #9FD6DE; color: #10262A; }
+
+.chip .compte {
+  font-size: .72rem; opacity: .72;
+  padding-left: .32rem; border-left: 1px solid currentColor;
+}
+
+/* ----------------------------- RÉSULTATS ------------------------- */
+
+.compteur {
+  text-align: center; margin: 1rem 0 .7rem;
+  font-size: .74rem; color: #7A6A52; letter-spacing: .09em; text-transform: uppercase;
+}
+
+.grille { display: grid; grid-template-columns: 1fr; gap: .55rem; }
+
+/* ----------------------------- CARTE ----------------------------- */
+/* Toute la carte est un bouton : la cible tactile fait sa surface. */
+
+.carte {
+  position: relative;
+  min-height: 60px;
+  padding: .75rem .85rem .75rem 1rem;
+  background: linear-gradient(170deg, #33251A, var(--bois) 60%, #1F160F);
+  border: 1px solid #4A3722;
+  border-radius: 10px;
+  cursor: pointer; text-align: left;
+  font-family: var(--serif); color: inherit;
+  display: flex; align-items: center; justify-content: space-between; gap: .7rem;
+  transition: transform .12s, border-color .12s;
+}
+.carte:active { transform: scale(.985); border-color: var(--or); }
+
+/* Liseré de difficulté : l'information la plus rapide à lire */
+.carte .bande {
+  position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px;
+  border-radius: 0 3px 3px 0;
+}
+.carte.d-faible   .bande { background: var(--faible); }
+.carte.d-moyen    .bande { background: var(--moyen); }
+.carte.d-fort     .bande { background: var(--fort); box-shadow: 0 0 9px rgba(168,50,42,.55); }
+.carte.d-inconnue .bande { background: #5A4A32; }
+
+.carte-texte { min-width: 0; flex: 1; }
+
+.carte-nom {
+  display: block;
+  font-size: 1rem; line-height: 1.25; color: var(--parchemin);
+}
+
+.carte-sous {
+  display: flex; align-items: center; gap: .4rem;
+  margin-top: .25rem; flex-wrap: wrap;
+  font-size: .72rem; color: #8A7A5E;
+}
+.carte-sous svg { width: 11px; height: 11px; }
+.carte-sous .point { opacity: .45; }
+
+.pastille-diff { display: inline-flex; align-items: center; gap: .3rem; }
+.pastille-diff::before { content: ''; width: 7px; height: 7px; border-radius: 50%; }
+.d-faible   .pastille-diff { color: #85C280; } .d-faible   .pastille-diff::before { background: var(--faible); }
+.d-moyen    .pastille-diff { color: #E5BE72; } .d-moyen    .pastille-diff::before { background: var(--moyen); }
+.d-fort     .pastille-diff { color: #E0857D; } .d-fort     .pastille-diff::before { background: var(--fort); }
+.d-inconnue .pastille-diff { color: #7A6A52; font-style: italic; }
+.d-inconnue .pastille-diff::before { background: #5A4A32; }
+
+.badges { display: flex; gap: .3rem; flex: 0 0 auto; }
+.badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 27px; height: 27px; border-radius: 7px;
+  border: 1px solid currentColor; background: rgba(0,0,0,.4);
+}
+.badge svg { width: 15px; height: 15px; }
+.badge.b-os     { color: var(--os); }
+.badge.b-invul  { color: var(--invul); }
+.badge.b-delock { color: var(--delock); }
+.badge.b-piege  { color: var(--piege); }
+.badge.b-perso  { color: var(--note); }
+
+.elem-rond { width: 8px; height: 8px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,.5); }
+.e-terre { background: var(--terre); } .e-feu { background: var(--feu); }
+.e-eau   { background: var(--eau); }   .e-air { background: var(--air); }
+.e-neutre{ background: var(--neutre); }
+
+.vide { text-align: center; padding: 2.5rem 1rem; color: #6E5F49; font-style: italic; line-height: 1.6; }
+
+/* ------------------------- FICHE : FEUILLE ----------------------- */
+/* Elle monte du bas, comme une feuille native : le pouce l'atteint,
+   et on la referme d'un glissé vers le bas. */
+
+.voile {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(8,5,3,.7);
+  backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+  opacity: 0; pointer-events: none;
+  transition: opacity .25s ease;
+}
+.voile.ouvert { opacity: 1; pointer-events: auto; }
+
+.feuille {
+  position: fixed; z-index: 51;
+  left: 0; right: 0; bottom: 0;
+  max-height: 92svh;
+  display: flex; flex-direction: column;
+  background: linear-gradient(170deg, #33251A, var(--bois) 45%, #1C140E);
+  border-top: 2px solid var(--or-sombre);
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -12px 44px rgba(0,0,0,.75);
+  transform: translateY(100%);
+  transition: transform .3s cubic-bezier(.32,.72,0,1);
+  will-change: transform;
+}
+.feuille.ouvert { transform: translateY(0); }
+/* Pendant le glissé, on suit le doigt sans transition */
+.feuille.glisse { transition: none; }
+
+/* Poignée : signale que ça se tire vers le bas */
+.poignee {
+  flex: 0 0 auto; padding: .7rem 0 .45rem; cursor: grab;
+  touch-action: none;
+}
+.poignee::before {
+  content: ''; display: block; width: 42px; height: 4px; margin: 0 auto;
+  background: var(--or-sombre); border-radius: 99px; opacity: .75;
+}
+
+.feuille-entete {
+  flex: 0 0 auto;
+  padding: .2rem calc(1.1rem + var(--droite)) .8rem calc(1.1rem + var(--gauche));
+  border-bottom: 1px solid #46351F;
+  display: flex; align-items: flex-start; gap: .6rem;
+}
+.feuille-titres { flex: 1; min-width: 0; }
+
+.fiche-nom {
+  font-size: 1.3rem; color: var(--or-clair); font-weight: 400;
+  letter-spacing: .03em; line-height: 1.2;
+}
+.fiche-aberration {
+  margin-top: .2rem; font-size: .78rem; font-style: italic;
+  color: var(--or-sombre);
+}
+.fiche-meta {
+  display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: center;
+  margin-top: .45rem; font-size: .78rem; color: #9A8968;
+}
+.fiche-meta .sep { color: #46351F; }
+.elem-pastille { display: inline-flex; align-items: center; gap: .3rem; }
+
+.fermer {
+  flex: 0 0 auto;
+  width: var(--touche); height: var(--touche);
+  display: flex; align-items: center; justify-content: center;
+  margin: -.3rem -.4rem 0 0;
+  background: rgba(0,0,0,.3); border: 1px solid #4A3722; border-radius: 50%;
+  cursor: pointer; color: var(--or-sombre); font-size: 1.4rem;
+  line-height: 1; font-family: var(--serif);
+}
+.fermer:active { color: var(--or-clair); transform: scale(.92); }
+
+/* Seul le contenu défile, pas la feuille */
+.feuille-corps {
+  flex: 1 1 auto; overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 0 calc(1.1rem + var(--droite)) calc(1.6rem + var(--bas)) calc(1.1rem + var(--gauche));
+}
+
+/* Blocs d'information, du plus urgent au moins urgent */
+.bloc {
+  margin-top: .9rem; padding: .8rem .9rem;
+  border-left: 3px solid; border-radius: 0 8px 8px 0;
+  background: rgba(0,0,0,.28);
+}
+.bloc-titre {
+  display: flex; align-items: center; gap: .42rem;
+  font-size: .73rem; letter-spacing: .09em; text-transform: uppercase;
+  margin-bottom: .42rem;
+}
+.bloc-titre svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.bloc p { font-size: .92rem; line-height: 1.55; color: var(--parchemin); }
+
+.bloc.b-piege    { border-color: var(--piege);    background: rgba(232,163,61,.09); }
+.bloc.b-piege    .bloc-titre { color: var(--piege); }
+.bloc.b-os       { border-color: var(--os);       background: rgba(224,72,60,.09); }
+.bloc.b-os       .bloc-titre { color: var(--os); }
+.bloc.b-invul    { border-color: var(--invul);    background: rgba(91,155,213,.09); }
+.bloc.b-invul    .bloc-titre { color: var(--invul); }
+.bloc.b-delock   { border-color: var(--delock);   background: rgba(126,196,143,.09); }
+.bloc.b-delock   .bloc-titre { color: var(--delock); }
+.bloc.b-tactique { border-color: var(--tactique); background: rgba(168,152,214,.08); }
+.bloc.b-tactique .bloc-titre { color: var(--tactique); }
+.bloc.b-resist   { border-color: #7A6A52; }
+.bloc.b-resist   .bloc-titre { color: #A89370; }
+.bloc.b-effets   { border-color: var(--or-sombre); }
+.bloc.b-effets   .bloc-titre { color: var(--or); }
+.bloc.b-note     { border-color: #5A4A32; }
+.bloc.b-note     .bloc-titre { color: #8A7A5E; }
+.bloc.b-note p   { font-size: .85rem; font-style: italic; color: var(--parchemin-fonce); }
+
+.bloc ul { list-style: none; }
+.bloc li {
+  font-size: .92rem; line-height: 1.5; color: var(--parchemin);
+  padding-left: 1.05rem; position: relative; margin-bottom: .55rem;
+}
+.bloc li:last-child { margin-bottom: 0; }
+.bloc li::before {
+  content: '❖'; position: absolute; left: 0; top: 0;
+  color: var(--tactique); font-size: .7rem; opacity: .85;
+}
+
+/* ---------------------------- MA NOTE ---------------------------- */
+/* Placée en tête de fiche : ce que vous avez écrit vous-même, pour votre
+   classe, prime sur la théorie générale. */
+
+.bloc.b-note-perso { border-color: var(--note); background: rgba(122,190,200,.08); }
+.bloc.b-note-perso .bloc-titre { color: var(--note); }
+
+/* État vide : une seule ligne discrète, pour ne pas encombrer les
+   fiches sans note. */
+.ajouter-note {
+  display: flex; align-items: center; gap: .5rem;
+  width: 100%; min-height: 42px; margin-top: .9rem;
+  padding: .6rem .85rem;
+  font-family: var(--serif); font-size: .84rem; text-align: left;
+  color: #7A8F93;
+  background: rgba(122,190,200,.05);
+  border: 1px dashed #3E5257; border-radius: 8px;
+  cursor: pointer;
+}
+.ajouter-note:active { background: rgba(122,190,200,.12); }
+.ajouter-note svg { width: 15px; height: 15px; flex: 0 0 auto; }
+
+.note-texte {
+  font-size: .93rem; line-height: 1.55; color: var(--parchemin);
+  white-space: pre-wrap; word-wrap: break-word;
+}
+
+#champ-note {
+  width: 100%; min-height: 96px; resize: vertical;
+  padding: .6rem .7rem;
+  font-family: var(--serif);
+  /* 16px minimum, sinon iOS zoome à la mise au point */
+  font-size: 16px; line-height: 1.5;
+  color: var(--parchemin);
+  background: rgba(0,0,0,.42);
+  border: 1px solid #3E5257; border-radius: 8px;
+  outline: none;
+  -webkit-appearance: none; appearance: none;
+}
+#champ-note:focus { border-color: var(--note); }
+#champ-note::placeholder { color: #5E6E71; font-style: italic; }
+
+.note-actions {
+  display: flex; align-items: center; gap: .5rem;
+  margin-top: .55rem; flex-wrap: wrap;
+}
+.note-actions .etat { flex: 1; font-size: .74rem; color: #6E7E82; font-style: italic; }
+
+.bouton-note {
+  min-height: 38px; padding: .45rem .8rem;
+  font-family: var(--serif); font-size: .82rem;
+  border-radius: 8px; cursor: pointer;
+  background: rgba(0,0,0,.3); border: 1px solid #4A3722; color: var(--parchemin-fonce);
+}
+.bouton-note:active { transform: scale(.96); }
+.bouton-note.principal {
+  background: linear-gradient(180deg, #9FD6DE, var(--note));
+  border-color: #9FD6DE; color: #10262A; font-weight: bold;
+}
+.bouton-note.danger { color: #C98077; border-color: #5A3430; }
+
+/* ------------------------ SAUVEGARDE NOTES ----------------------- */
+
+.mes-notes {
+  margin-top: 1rem; padding: 1rem 1.1rem;
+  background: rgba(122,190,200,.05);
+  border: 1px solid #2F3F43; border-left: 3px solid var(--note);
+  border-radius: 0 8px 8px 0;
+  font-size: .82rem; line-height: 1.55; color: var(--parchemin-fonce);
+}
+.mes-notes h2 {
+  font-size: .74rem; letter-spacing: .09em; text-transform: uppercase;
+  color: var(--note); font-weight: 400; margin-bottom: .5rem;
+}
+.mes-notes .actions { display: flex; gap: .5rem; margin-top: .7rem; flex-wrap: wrap; }
+
+/* Donnée absente : grisée, jamais confondue avec une réponse négative */
+.inconnu { color: #6E5F49; font-style: italic; }
+
+.fiche-source { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid #46351F; font-size: .76rem; }
+.fiche-source a { color: var(--or-sombre); }
+
+/* ---------------------------- RAPPELS ---------------------------- */
+
+.rappels {
+  margin-top: 2rem; padding: 1rem 1.1rem;
+  background: rgba(0,0,0,.3);
+  border: 1px solid #3A2A1A; border-left: 3px solid var(--or-sombre);
+  border-radius: 0 8px 8px 0;
+  font-size: .82rem; line-height: 1.6; color: var(--parchemin-fonce);
+}
+.rappels h2 {
+  font-size: .74rem; letter-spacing: .09em; text-transform: uppercase;
+  color: var(--or); font-weight: 400; margin-bottom: .5rem;
+}
+.rappels li { margin-left: 1rem; margin-top: .4rem; }
+
+/* -------------------- BANDEAU D'INSTALLATION --------------------- */
+
+.installer {
+  display: none;
+  position: fixed; left: .7rem; right: .7rem;
+  bottom: calc(.7rem + var(--bas)); z-index: 40;
+  align-items: center; gap: .7rem;
+  padding: .7rem .8rem;
+  background: linear-gradient(180deg, #3A2A1A, #241a12);
+  border: 1px solid var(--or-sombre); border-radius: 12px;
+  box-shadow: 0 8px 26px rgba(0,0,0,.6);
+  font-size: .84rem;
+}
+.installer.visible { display: flex; }
+.installer p { flex: 1; color: var(--parchemin-fonce); line-height: 1.35; }
+.installer button {
+  flex: 0 0 auto; min-height: 38px; padding: .45rem .85rem;
+  font-family: var(--serif); font-size: .84rem; font-weight: bold;
+  color: #1B1310; background: linear-gradient(180deg, var(--or-clair), var(--or));
+  border: none; border-radius: 8px; cursor: pointer;
+}
+.installer .refuser {
+  background: none; color: #7A6A52; font-weight: normal;
+  border: 1px solid #4A3722; padding: .45rem .6rem;
+}
+
+/* --------------------------- PLUS GRAND -------------------------- */
+/* À partir de la tablette, on élargit simplement la grille et on
+   centre la fiche. Le mobile reste la référence. */
+
+@media (min-width: 620px) {
+  .grille { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: .7rem; }
+  .carte { min-height: 76px; }
+}
+
+/* Sur grand écran, la feuille devient une fenêtre centrée.
+   .voile et .feuille sont frères, donc le centrage se fait sur la
+   feuille elle-même, pas via un parent flex. */
+@media (min-width: 760px) {
+  .feuille {
+    top: 50%; left: 50%; right: auto; bottom: auto;
+    width: min(640px, calc(100vw - 3rem));
+    max-height: 86svh;
+    border: 2px solid var(--or-sombre); border-radius: 14px;
+    transform: translate(-50%, calc(-50% + 18px)) scale(.98);
+    opacity: 0;
+    transition: transform .25s ease, opacity .25s ease;
+  }
+  .feuille.ouvert { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  .poignee { display: none; }
+  .feuille-entete { padding-top: 1.1rem; }
+}
+
+/* Respecte le réglage système « réduire les animations » */
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- Icônes SVG définies une seule fois, réutilisées via <use>. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-os" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M12 2C7.6 2 4 5.4 4 9.6c0 2.4 1.1 4.5 2.9 5.9.4.3.6.7.6 1.2v1.1c0 .7.6 1.2 1.3 1.2h.7v1.4c0 .4.3.6.6.6h1c.4 0 .6-.3.6-.6V19h1.6v1.4c0 .4.3.6.6.6h1c.4 0 .6-.3.6-.6V19h.7c.7 0 1.3-.6 1.3-1.2v-1.1c0-.5.2-.9.6-1.2 1.8-1.4 2.9-3.5 2.9-5.9C20 5.4 16.4 2 12 2zm-3.3 10a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2zm6.6 0a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2zM12 16.2l-1.2-2.4h2.4L12 16.2z"/>
+    </symbol>
+    <symbol id="i-invul" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M12 1.8 4 4.9v6.4c0 4.9 3.4 9.4 8 10.9 4.6-1.5 8-6 8-10.9V4.9l-8-3.1zm0 2.2 6 2.3v5c0 3.8-2.5 7.4-6 8.8-3.5-1.4-6-5-6-8.8v-5l6-2.3z"/>
+      <path fill="currentColor" d="M11 14.6 7.9 11.5l1.3-1.3 1.8 1.8 4-4 1.3 1.3-5.3 5.3z"/>
+    </symbol>
+    <symbol id="i-piege" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M12 2.2 1.2 21h21.6L12 2.2zm0 4 7.3 12.7H4.7L12 6.2z"/>
+      <path fill="currentColor" d="M11 10h2v5h-2zm0 6.2h2v2h-2z"/>
+    </symbol>
+    <symbol id="i-delock" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M15.5 2a6.5 6.5 0 0 0-6.2 8.5L2 17.8V22h4.2l1.5-1.5V19h1.5l1.5-1.5V16h1.5l1.8-1.8A6.5 6.5 0 1 0 15.5 2zm0 2a4.5 4.5 0 1 1-1.4 8.8l-.8-.3-6.9 7v1.6H5.1v-1.3l7-7-.3-.8A4.5 4.5 0 0 1 15.5 4z"/>
+      <circle fill="currentColor" cx="16.8" cy="7.2" r="1.6"/>
+    </symbol>
+    <!-- Plume : note personnelle -->
+    <symbol id="i-perso" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M20.7 3.3a3 3 0 0 0-4.2 0L5 14.8 3 21l6.2-2L20.7 7.5a3 3 0 0 0 0-4.2zm-1.5 2.8-11 11-2.1.7.7-2.1 11-11a1 1 0 0 1 1.4 1.4z"/>
+      <path fill="currentColor" d="M14.6 5.6 18.4 9.4l-1.4 1.4-3.8-3.8z"/>
+    </symbol>
+    <symbol id="i-tactique" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M5 2h1.8v20H5V2z"/>
+      <path fill="currentColor" d="M8 3.2c3.5-1.6 6.6 1.3 10 0v9.3c-3.4 1.3-6.5-1.6-10 0V3.2zm1.8 2.3v4.6c2.5-.7 4.6.5 6.4.3V5.8c-1.8.2-3.9-1-6.4-.3z"/>
+    </symbol>
+    <symbol id="i-resist" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M12 1.8 4 4.9v6.4c0 4.9 3.4 9.4 8 10.9 4.6-1.5 8-6 8-10.9V4.9l-8-3.1zm0 2.2 6 2.3v5c0 3.8-2.5 7.4-6 8.8V4z"/>
+    </symbol>
+    <symbol id="i-boss" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M3 8l3.5 3L12 4l5.5 7L21 8l-1.8 11H4.8L3 8zm3.5 9h11l1-6.2-2.6 2.2L12 7.4l-3.9 5.6-2.6-2.2L6.5 17z"/>
+    </symbol>
+    <symbol id="i-recherche" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2V2zm2 2v15.1l1-.7 2 2 2-2 2 2 2-2 1 .7V4H7z"/>
+      <path fill="currentColor" d="M9 7h6v1.8H9zm0 4h6v1.8H9zm0 4h4v1.8H9z"/>
+    </symbol>
+    <symbol id="i-zone" viewBox="0 0 24 24">
+      <ellipse fill="currentColor" cx="6.5" cy="9" rx="2.2" ry="3"/>
+      <ellipse fill="currentColor" cx="17.5" cy="9" rx="2.2" ry="3"/>
+      <ellipse fill="currentColor" cx="10" cy="4.6" rx="2" ry="2.7"/>
+      <ellipse fill="currentColor" cx="14" cy="4.6" rx="2" ry="2.7"/>
+      <path fill="currentColor" d="M12 12c-2.8 0-5.4 2.3-5.4 4.9 0 2 1.5 3.3 3.4 3.3.8 0 1.4-.2 2-.2s1.2.2 2 .2c1.9 0 3.4-1.3 3.4-3.3C17.4 14.3 14.8 12 12 12z"/>
+    </symbol>
+    <symbol id="i-effet" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M12 1.5l2.3 6.4 6.7.2-5.3 4.1 1.9 6.5L12 15l-5.6 3.7 1.9-6.5L3 8.1l6.7-.2L12 1.5z"/>
+    </symbol>
+    <symbol id="i-loupe" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M10.5 2a8.5 8.5 0 1 0 5.2 15.2l4.5 4.5 1.6-1.6-4.5-4.5A8.5 8.5 0 0 0 10.5 2zm0 2a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13z"/>
+    </symbol>
+    <symbol id="i-tous" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm8-2h8v8h-8v-8zm2 2v4h4v-4h-4z"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header>
+  <h1>Bestiaire des Songes</h1>
+  <div class="filet"><span>&#10022;</span></div>
+  <p class="sous-titre" id="sous-titre">Puits des Songes Infinis</p>
+</header>
+
+<div class="barre">
+  <div class="recherche-champ">
+    <svg class="loupe"><use href="#i-loupe"/></svg>
+    <input id="recherche" type="search" autocomplete="off" autocorrect="off"
+           autocapitalize="off" spellcheck="false" enterkeyhint="search"
+           placeholder="Un monstre, un sort, une mécanique…" aria-label="Rechercher un monstre">
+    <button id="vider" type="button" aria-label="Vider la recherche">&times;</button>
+  </div>
+  <div class="filtres-ligne" id="filtres-cat"></div>
+  <div class="filtres-ligne" id="filtres-danger"></div>
+</div>
+
+<main class="wrap">
+  <p class="compteur" id="compteur"></p>
+  <div class="grille" id="grille"></div>
+
+  <section class="rappels">
+    <h2>À garder en tête</h2>
+    <ul>
+      <li><strong>Les PV indiqués sont ceux du combat classique</strong>, pas des Songes, où ils sont re-scalés par palier. Ils servent de repère <em>relatif</em> entre monstres.</li>
+      <li><strong>« Alliés de circonstance »</strong> : chaque monstre allié présent retire &minus;50 Puissance à l'avis de recherche, et de &minus;400 à &minus;2000 PV. Ne tuez donc pas les adds trop vite.</li>
+      <li>Une mention <em>« non documenté »</em> n'est pas un « non » : l'information n'a pas été trouvée. Dans le doute, jouez prudemment.</li>
+    </ul>
+  </section>
+
+  <section class="mes-notes">
+    <h2>Mes notes</h2>
+    <p id="resume-notes">Aucune note pour l'instant.</p>
+    <p style="margin-top:.5rem;font-size:.78rem;opacity:.8">
+      Vos notes sont enregistrées sur cet appareil uniquement. Exportez-les de
+      temps en temps : vider les données du navigateur les effacerait.
+    </p>
+    <div class="actions">
+      <button type="button" class="bouton-note" id="exporter-notes">Exporter</button>
+      <button type="button" class="bouton-note" id="importer-notes">Importer</button>
+      <input type="file" id="fichier-notes" accept="application/json,.json" hidden>
+    </div>
+  </section>
+</main>
+
+<div class="voile" id="voile"></div>
+<section class="feuille" id="feuille" role="dialog" aria-modal="true" aria-labelledby="fiche-nom" aria-hidden="true">
+  <div class="poignee" id="poignee" aria-hidden="true"></div>
+  <div class="feuille-entete" id="feuille-entete"></div>
+  <div class="feuille-corps" id="feuille-corps"></div>
+</section>
+
+<div class="installer" id="installer">
+  <p>Installer le bestiaire sur ton écran d'accueil ?</p>
+  <button type="button" id="refuser-install" class="refuser">Non</button>
+  <button type="button" id="faire-install">Installer</button>
+</div>
+
+<script>
+/* == DEBUT DONNEES == */
+const MONSTRES = [
+
+/* ---------- GARDIENS DE DONJON ---------- */
+{
+  nom: "Reine des Voleurs",
+  categorie: "boss",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: null,
+  osDetail: "",
+  invul: null,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Statistiquement le boss le plus difficile des Songes : environ 2,5 % de taux de victoire d'après les chiffres officiels. C'est aussi l'un des moins souvent choisis.",
+  note: "Ses mécaniques précises ne sont pas documentées dans les sources consultées. Le taux d'échec suggère de fortes contraintes, mais rien n'est confirmé. Cette fiche vient de retours de joueurs sur le forum officiel, pas de la table des Aberrations : ce gardien apparaît en Songes sans modification documentée.",
+  source: ""
+},
+{
+  nom: "Klime",
+  categorie: "boss",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "moyen",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: true,
+  invulDetail: "Invulnérable tant qu'on ne le pousse pas sur un allié, un monstre ou une invocation. Le déclencheur est disponible à partir du tour 3.",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Le combat ne peut pas démarrer tant que l'invulnérabilité n'est pas levée : il faut impérativement une classe capable de le pousser sur une autre entité.",
+  note: "Cette fiche vient de retours de joueurs sur le forum officiel, pas de la table des Aberrations : ce gardien apparaît en Songes sans modification documentée.",
+  source: ""
+},
+{
+  nom: "Ilyzaelle",
+  categorie: "boss",
+  aberration: "Aberration d'Ilyzaelle",
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: false,
+  osDetail: "Pas d'OS direct, mais des combos létaux avec les monstres à dégâts proportionnels aux PV.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Vérifiez qui l'accompagne avant d'engager : combinée à Barbroussa (15 % des PV) ou Shihan (soin de 10 % des PV max), elle transforme la salle en mur.",
+  tactiques: [],
+  effets: "Ne convoque plus les Brûlâmes en Songes, mais augmente fortement les PV de tous les monstres alliés présents dans la salle.",
+  note: "Citée par la communauté comme l'un des pires combos de salle.",
+  source: ""
+},
+{
+  nom: "Belladone",
+  categorie: "boss",
+  aberration: "Aberration de Belladone",
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: true,
+  osDetail: "Le passage direct en phase finale supprime la montée en puissance progressive : le burst arrive d'emblée et peut tuer un personnage fragile.",
+  invul: null,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Entre directement en phase finale du combat, sans passer par les phases progressives de la version classique.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Dantinéa",
+  categorie: "boss",
+  aberration: "Aberration de Dantinéa",
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "moyen",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Invoque des Grokillages à proximité des alliés. En compensation de l'adaptation aux Songes, ces invocations ont leurs PV doublés.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Kabahal",
+  categorie: "boss",
+  aberration: "Aberration de Kabahal",
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "moyen",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "Son invulnérabilité initiale est retirée en Songes.",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Perd l'invulnérabilité initiale de sa version classique, mais invoque en échange des Bras Démoniaques toutes les 4 tours.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Founoroshi",
+  categorie: "boss",
+  aberration: "Aberration de Founoroshi",
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "moyen",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Passe directement en phase 2 sans invoquer ni tonneaux ni feux. Le combat est plus court mais plus frontal.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Chaloeil",
+  categorie: "boss",
+  aberration: "Aberration du Chaloeil",
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: false,
+  osDetail: "Pas d'OS scripté, mais le bonus de dégâts aléatoire devient très dangereux en cumul sur la durée.",
+  invul: true,
+  invulDetail: "Bouclier retravaillé pour les Songes : il vaut 10 % des PV de la cible au lieu d'une valeur fixe de 1000.",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Chaque début de tour, les ennemis lancent 2d6 : le résultat leur donne un bonus de dégâts de 2 à 30 %. Sur un combat qui dure, le cumul devient ingérable — il faut donc le tuer vite.",
+  note: "La persistance exacte de sa mécanique des 20 tours en Songes n'a pas pu être confirmée.",
+  source: ""
+},
+{
+  nom: "Vortex",
+  categorie: "boss",
+  aberration: "Aberration de Vortex",
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: true,
+  invulDetail: "Son invulnérabilité est liée au timing des tours, ce qui remplace le système de vagues de la version classique.",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Très compliqué dès qu'il est combiné à d'autres monstres invisibles ou invulnérables, la contrainte de timing devenant alors impossible à satisfaire simultanément. Le combo avec le Comte Harebourg est particulièrement redouté.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Krobes",
+  categorie: "boss",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "faible",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "N'invoquent plus la Malamibe en Songes, ce qui les rend nettement moins pénibles que dans leur version classique.",
+  note: "Cette fiche vient de retours de joueurs sur le forum officiel, pas de la table des Aberrations : ce gardien apparaît en Songes sans modification documentée.",
+  source: ""
+},
+{
+  nom: "Maître des Pantins",
+  categorie: "boss",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: false,
+  osDetail: "Pas d'OS, mais une fenêtre de kill si courte qu'un dégât insuffisant équivaut à perdre le combat.",
+  invul: null,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Invoque 5 pantins ayant chacun 200 % de résistances. Une fois les pantins vaincus, il ne reste que 2 tours pour tuer le boss lui-même.",
+  note: "Jugé quasi infaisable par la communauté dans certaines configurations de Songes. Cette fiche vient de retours de joueurs sur le forum officiel, pas de la table des Aberrations : ce gardien apparaît en Songes sans modification documentée.",
+  source: ""
+},
+{
+  nom: "Olgoth",
+  categorie: "boss",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: true,
+  invulDetail: "Invulnérabilités alternées : il est tour à tour immunisé aux dégâts à distance puis à ceux de mêlée.",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Attaque à distance illimitée. L'alternance des invulnérabilités impose de repositionner l'équipe en permanence et de disposer des deux types de dégâts. Le combo avec Klémort est particulièrement dur.",
+  note: "Cette fiche vient de retours de joueurs sur le forum officiel, pas de la table des Aberrations : ce gardien apparaît en Songes sans modification documentée.",
+  source: ""
+},
+{
+  nom: "Tal Kasha",
+  categorie: "boss",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "moyen",
+  resistances: null,
+  os: null,
+  osDetail: "",
+  invul: null,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Signalé comme bugué sur certaines configurations de Songes : le delock n'est pas possible, ce qui bloque le combat.",
+  note: "La difficulté ressentie tient en partie à ce bug plutôt qu'à la mécanique elle-même. Cette fiche vient de retours de joueurs sur le forum officiel, pas de la table des Aberrations : ce gardien apparaît en Songes sans modification documentée.",
+  source: ""
+},
+{
+  nom: "Pounicheur",
+  categorie: "boss",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: null,
+  osDetail: "",
+  invul: null,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Son modificateur Paradoxe est jugé par la communauté plus difficile que le mode Cauchemar, ce qui constitue un déséquilibre reconnu.",
+  note: "Un rééquilibrage a été évoqué par Ankama. Vérifiez l'état actuel en jeu. Cette fiche vient de retours de joueurs sur le forum officiel, pas de la table des Aberrations : ce gardien apparaît en Songes sans modification documentée.",
+  source: ""
+},
+{
+  nom: "Kardorim",
+  categorie: "boss",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: true,
+  osDetail: "Le bonus de +200 % aux dégâts de mêlée en Cauchemar suffit à tuer un personnage mal protégé en une attaque.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Éviter de déplacer les ennemis : chaque déplacement leur donne un bonus de dégâts finaux cumulatif et infini.",
+  tactiques: [],
+  effets: "En Cauchemar : +200 % de dégâts de mêlée. En Songes, un ennemi déplacé devient indéplaçable pendant 1 tour et gagne 20 % de dégâts finaux définitifs à chaque déplacement subi.",
+  note: "Cette fiche vient de retours de joueurs sur le forum officiel, pas de la table des Aberrations : ce gardien apparaît en Songes sans modification documentée.",
+  source: ""
+},
+{
+  nom: "Bethel Akarna",
+  categorie: "boss",
+  aberration: "Aberration de Bethel Akarna",
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: null,
+  resistances: null,
+  os: null,
+  osDetail: "",
+  invul: null,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Invoque le Monolithe et Dagon à proximité, et applique l'état Aquazomb.",
+  note: "Gardien listé dans la table officielle des Aberrations. Le guide décrit sa modification en Songes, mais ne détaille ni sa difficulté ni ses conditions d'OS.",
+  source: "https://www.dofuspourlesnoobs.com/songes-infinis.html"
+},
+{
+  nom: "Fraktale",
+  categorie: "boss",
+  aberration: "Aberration de Fraktale",
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: null,
+  resistances: null,
+  os: null,
+  osDetail: "",
+  invul: null,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Invoque un Auroraire immobile.",
+  note: "Gardien listé dans la table officielle des Aberrations. Le guide décrit sa modification en Songes, mais ne détaille ni sa difficulté ni ses conditions d'OS.",
+  source: "https://www.dofuspourlesnoobs.com/songes-infinis.html"
+},
+{
+  nom: "Roi Nidas",
+  categorie: "boss",
+  aberration: "Aberration de Roi Nidas",
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: null,
+  resistances: null,
+  os: null,
+  osDetail: "",
+  invul: null,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Invoque sa première Boubourse dès le début du combat.",
+  note: "Gardien listé dans la table officielle des Aberrations. Le guide décrit sa modification en Songes, mais ne détaille ni sa difficulté ni ses conditions d'OS.",
+  source: "https://www.dofuspourlesnoobs.com/songes-infinis.html"
+},
+{
+  nom: "Solar",
+  categorie: "boss",
+  aberration: "Aberration de Solar",
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: null,
+  resistances: null,
+  os: null,
+  osDetail: "",
+  invul: null,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Ne pose plus ses glyphes selon le cycle solaire.",
+  note: "Gardien listé dans la table officielle des Aberrations. Le guide décrit sa modification en Songes, mais ne détaille ni sa difficulté ni ses conditions d'OS.",
+  source: "https://www.dofuspourlesnoobs.com/songes-infinis.html"
+},
+{
+  nom: "Torkélonia",
+  categorie: "boss",
+  aberration: "Aberration de Torkélonia",
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: null,
+  resistances: null,
+  os: null,
+  osDetail: "",
+  invul: null,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Applique le Cycle Lunaire au lieu d'invoquer un Lunorbe.",
+  note: "Gardien listé dans la table officielle des Aberrations. Le guide décrit sa modification en Songes, mais ne détaille ni sa difficulté ni ses conditions d'OS.",
+  source: "https://www.dofuspourlesnoobs.com/songes-infinis.html"
+},
+{
+  nom: "XLII",
+  categorie: "boss",
+  aberration: "Aberration de XLII",
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: null,
+  resistances: null,
+  os: null,
+  osDetail: "",
+  invul: null,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Invoque un Auroraire immobile.",
+  note: "Gardien listé dans la table officielle des Aberrations. Le guide décrit sa modification en Songes, mais ne détaille ni sa difficulté ni ses conditions d'OS.",
+  source: "https://www.dofuspourlesnoobs.com/songes-infinis.html"
+},
+{
+  nom: "Capitaine Meno",
+  categorie: "boss",
+  aberration: "Aberration du Capitaine Meno",
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: null,
+  resistances: null,
+  os: null,
+  osDetail: "",
+  invul: null,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Réduit les dégâts de tous les ennemis dès le début du combat.",
+  note: "Gardien listé dans la table officielle des Aberrations. Le guide décrit sa modification en Songes, mais ne détaille ni sa difficulté ni ses conditions d'OS.",
+  source: "https://www.dofuspourlesnoobs.com/songes-infinis.html"
+},
+{
+  nom: "Père Ver",
+  categorie: "boss",
+  aberration: "Aberration du Père Ver",
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: null,
+  resistances: null,
+  os: null,
+  osDetail: "",
+  invul: null,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Ne se téléporte plus en début de combat.",
+  note: "Gardien listé dans la table officielle des Aberrations. Le guide décrit sa modification en Songes, mais ne détaille ni sa difficulté ni ses conditions d'OS.",
+  source: "https://www.dofuspourlesnoobs.com/songes-infinis.html"
+},
+{
+  nom: "Monstres d'Osavora",
+  categorie: "boss",
+  aberration: "Aberration d'Osavora",
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: null,
+  resistances: null,
+  os: null,
+  osDetail: "",
+  invul: null,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Les familles de cette dimension n'apparaissent que sous leur forme perturbée.",
+  note: "Gardien listé dans la table officielle des Aberrations. Le guide décrit sa modification en Songes, mais ne détaille ni sa difficulté ni ses conditions d'OS.",
+  source: "https://www.dofuspourlesnoobs.com/songes-infinis.html"
+},
+
+/* ---------- AVIS DE RECHERCHE ---------- */
+{
+  nom: "Aermyne « Braco » Scalptaras",
+  categorie: "recherche",
+  aberration: null,
+  element: "Terre / Neutre",
+  pv: 6600,
+  score: 480,
+  difficulte: "faible",
+  resistances: "Neutre −20 % (à privilégier), Eau 10 %, Air 20 %, Feu 30 %, Terre 60 %",
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Ne tentez jamais de lui retirer PA ou PM : l'effet « Implacable », actif dès le tour 2 et jusqu'à la fin, lui rend +4 PA par tentative de retrait de PA et +3 PM par tentative de retrait de PM, sans limite.",
+  tactiques: [
+    "Frappez en Neutre : c'est sa seule résistance négative (−20 %).",
+    "Ne lui retirez ni PA ni PM, sous aucun prétexte.",
+    "Elle n'a que 6 600 PV : elle tombe vite tant que « Implacable » n'est pas nourri."
+  ],
+  effets: "Malaxage : 350 Terre en mêlée et repousse de 3 cases. Câlin, jusqu'à 6 PO : soigne environ 200 PV à un allié, lui donne +25 Puissance et 2 à 3 PM pendant 3 tours. Sale marmot, jusqu'à 8 PO : 200 Neutre en vol de vie. L'effet « Implacable » s'active au tour 2.",
+  note: "Malus « Alliés de circonstance » : −400 vitalité et −50 puissance par monstre qui l'accompagne.",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-aermyne-braco-scalptaras.html"
+},
+{
+  nom: "Aigripoil",
+  categorie: "recherche",
+  aberration: null,
+  element: "Terre",
+  pv: 18000,
+  score: 1320,
+  difficulte: "moyen",
+  resistances: "Feu −5 % (à privilégier), Eau +5 %, reste neutre à positif",
+  os: true,
+  osDetail: "Empalladium tue instantanément la cible en mêlée. Le sort se relance toutes les 3 tours — il ne faut donc jamais rester collé à lui au mauvais moment.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Il gagne +1 PM cumulatif à chaque fin de tour et finit par devenir impossible à immobiliser. Tuez-le avant qu'il ne décolle.",
+  tactiques: [
+    "Restez hors de portée de mêlée : c'est la seule condition de l'OS Empalladium.",
+    "Sacrifiez une invocation pour forcer Empalladium : vous sécurisez les 3 tours suivants.",
+    "Bloquez la ligne de vue (obstacle, invocation) contre Aigrippement, qui attire de 3 cases jusqu'à 7 PO.",
+    "Retirez-lui des PM ou repoussez-le pour contrer l'attirance.",
+    "Tuez-le vite : son PM monte sans cesse et il finit par vous rattraper.",
+    "Frappez en Feu (−5 %)."
+  ],
+  effets: "Aigrippement : 180 Terre, attire de 3 cases et retire 3 PM. Galopage : +1 PM cumulatif chaque fin de tour. Faible au Feu (&minus;5 % de résistance).",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-aigripoil.html"
+},
+{
+  nom: "Ali Grothor",
+  categorie: "recherche",
+  aberration: null,
+  element: "Feu / Terre / Air",
+  pv: 14000,
+  score: 1080,
+  difficulte: "moyen",
+  resistances: "Terre −15 % (à privilégier), Air +10 %, Feu +20 %, Neutre +25 %, Eau +30 %",
+  os: false,
+  osDetail: "",
+  invul: true,
+  invulDetail: "Invulnérable au tour 2 puis tous les 3 tours (tours 2-3, 5-6, 8-9…). Il n'est vulnérable qu'aux tours 1, 4, 7, 10…",
+  delock: "L'invulnérabilité tombe si un personnage portant l'état « Foudroyé » commence son tour à 2 cases ou moins d'Ali. Placez donc quelqu'un au contact dès qu'il devient invulnérable — son IA agressive s'en charge souvent toute seule.",
+  piege: "Ne jamais lui retirer de PO : chaque tentative lui donne +1 PM définitif.",
+  tactiques: [
+    "Espacez vos personnages de plus de 2 cases : chaque porteur de « Grillade » inflige 500 Feu en rayon 2 à son début de tour, sur vos propres alliés.",
+    "Gardez un soigneur (Eniripsa idéalement) jouant en dernier pour retirer « Foudroyé » avant qu'Ali ne joue.",
+    "Restez hors de sa mêlée : Ture inflige 600 Terre.",
+    "Frappez en Terre (−15 %)."
+  ],
+  effets: "Ture, en mêlée : 600 Terre et −100 Tacle. Hida, 2 à 5 PO : téléportation et 400 Neutre, ajoute Pesanteur si la cible est Foudroyée. Risation, 4 à 8 PO : 130 Air en demi-cercle et −3 PM esquivables. L'état « Foudroyé » dure 3 tours et amplifie tous ses sorts.",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-ali-grothor.html"
+},
+{
+  nom: "Bouflouth",
+  categorie: "recherche",
+  aberration: null,
+  element: "Neutre",
+  pv: 13000,
+  score: 960,
+  difficulte: "moyen",
+  resistances: "80 % Neutre (à éviter), 0 % dans tous les autres éléments",
+  os: true,
+  osDetail: "Gloutmouth tue instantanément en mêlée à partir du tour 6, puis toutes les 5 tours, et remplace le personnage mangé par un Bouftonmouth.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Ne pas le pousser : Poussmouth lui donne +1 PM à chaque coup reçu de ce type.",
+  tactiques: [
+    "Restez à 7 PO minimum : toutes ses attaques sont en mêlée.",
+    "À partir du tour 6, ne laissez personne à son contact.",
+    "Frappez dans n'importe quel élément sauf le Neutre (80 % de résistance).",
+    "Surveillez le Boufmouth légendaire, qui peut lui donner 3 PM ou vous repousser vers lui.",
+    "Tuez d'abord ses accompagnants : chacun lui retire 800 vitalité et 50 puissance."
+  ],
+  effets: "Embrochmouth : 200 neutre en mêlée et repousse de 5 cases. Hypermouth : +54 dégâts pour lui et ses alliés dans un rayon de 2. Mammouth : invoque un Boufmouth de guerre, relançable toutes les 6 tours.",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-bouflouth.html"
+},
+{
+  nom: "Buldalazred",
+  categorie: "recherche",
+  aberration: null,
+  element: "Feu",
+  pv: 29000,
+  score: 2040,
+  difficulte: "fort",
+  resistances: "Neutre 5 % (à privilégier), Terre 10 %, Air 20 %, Eau 25 %, Feu 35 %",
+  os: true,
+  osDetail: "Commencer ou terminer son tour dans le glyphe noir de rayon 2 tue instantanément. Le glyphe reste invisible tant qu'il n'a pas été déclenché.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Déclencher un piège attire tous les personnages de 3 cases vers lui ET fait apparaître le glyphe noir : c'est ce combo qui tue. Chaque piège déclenché lui donne aussi +100 Puissance définitive.",
+  tactiques: [
+    "Gardez toujours 3 PM en réserve : c'est ce qu'il faut pour sortir d'un glyphe de rayon 2.",
+    "Bougez le moins possible, chaque déplacement risquant de déclencher un piège.",
+    "Appliquez Indéplaçable, Inébranlable ou Enraciné (Iop, Pandawa, Féca) pour annuler l'attirance.",
+    "Il n'a aucune invulnérabilité : concentrez les dégâts dès le tour 1.",
+    "Frappez en Neutre (5 %).",
+    "Chaque monstre allié lui retire 2000 vitalité et 50 puissance."
+  ],
+  effets: "Uction : 450 Feu jusqu'à 8 PO, retire 3 PA esquivables, jusqu'à 3 fois par tour. Pose 2 pièges dimensionnels par tour. Pose chaque tour un glyphe noir invisible de rayon 2 et attire de 3 cases — la combinaison attirance plus glyphe invisible est la principale cause de mort.",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-buldalazred.html"
+},
+{
+  nom: "Chevalier de Glace",
+  categorie: "recherche",
+  aberration: null,
+  element: "Air / Eau",
+  pv: 32000,
+  score: 2040,
+  difficulte: "fort",
+  resistances: "Eau −20 % et Feu −15 % (à privilégier), Terre et Air +50 %",
+  os: true,
+  osDetail: "« Garde à vous » tue tout personnage subissant des dégâts de poussée. Y compris vos propres poussées sur vos alliés.",
+  invul: true,
+  invulDetail: "Devient invulnérable 2 tours s'il est poussé, ou si on lui retire des PA ou des PM.",
+  delock: "Il n'y a rien à délock : c'est vous qui déclenchez son invulnérabilité. Évitez simplement la poussée et le retrait de PA ou PM.",
+  piege: "Deux réflexes à désactiver : ne poussez aucun allié (ça le tue), et ne lui retirez ni PA ni PM (ça le rend invulnérable 2 tours).",
+  tactiques: [
+    "Un Pandawa est idéal : porter et jeter ne déclenchent PAS son invulnérabilité.",
+    "Méfiez-vous des Verglasseurs : leurs poussées vous tuent instantanément.",
+    "Un tank au contact évite les retraits de PM et les poussées.",
+    "Tuez ses alliés d'abord, à distance, pour éviter son sort à 2 PO.",
+    "Éloignez les monstres alliés pour empêcher les échanges de position via « Souffler ».",
+    "Frappez en Eau ou en Feu."
+  ],
+  effets: "La force du faible : 400 Air et vole 50 dégâts, portée 2 à 15 PO. Souffle amollissant : 500 Eau en rayon 2, minimise vos effets aléatoires. Tranchant absorbant : 600 Air plus 600 Eau en vol de vie, applique Pesanteur. Faible à l'Eau (&minus;20 %) et au Feu (&minus;15 %), très résistant à la Terre (+50 %).",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-le-chevalier-de-glace.html"
+},
+{
+  nom: "Culbutoeuf",
+  categorie: "recherche",
+  aberration: null,
+  element: "Terre / Feu",
+  pv: 30000,
+  score: 2040,
+  difficulte: "fort",
+  resistances: "Terre et Air à privilégier ; résistant à l'Eau et au Feu",
+  os: false,
+  osDetail: "Le guide ne documente aucune mécanique de mort instantanée. Le danger vient du cumul de malus, pas d'un OS.",
+  invul: false,
+  invulDetail: "Pas d'invulnérabilité, mais une réduction de 2200 dégâts sur les attaques de mêlée — ce qui revient à un mur pour le corps-à-corps.",
+  delock: "",
+  piege: "Ne tapez jamais en mêlée (−2200 dégâts encaissés). Et évitez téléportations et échanges de place : chacun lui donne un malus cumulable de −50 % de résistance… en sa faveur.",
+  tactiques: [
+    "Combattez uniquement à distance.",
+    "Prévoyez 6 PM par personnage (Dofus Abyssal recommandé) : il retire 2 PM en permanence.",
+    "Attention aux sorts qui téléportent malgré vous : Hiboumerang (Granduk), Cyclochette (Cycloïde).",
+    "Un Pandawa aide au placement via porter et jeter.",
+    "Désenvoûtez « Du fond du cœur » : érosion 40 %, perte de PM et de Puissance.",
+    "Il n'a pas d'invulnérabilité : tuez-le vite."
+  ],
+  effets: "Roule ma boule : 500 Terre et poison Feu. Du fond du cœur, en mêlée : 1300 Feu, &minus;10 PM, &minus;200 Puissance et 40 % d'érosion. Va te faire cuire un œuf : poison indexé sur les PA utilisés, plus Pesanteur. Sinistro vole : +3 PM et +50 Tacle à ses alliés. « Reste à ta place » applique Inébranlable à tout le monde et &minus;2 PM.",
+  note: "Résistances chiffrées non publiées ; seules les faiblesses qualitatives (Terre, Air) sont indiquées.",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-culbutoeuf.html"
+},
+{
+  nom: "Docteur Eggob",
+  categorie: "recherche",
+  aberration: null,
+  element: "Feu",
+  pv: 28000,
+  score: 1860,
+  difficulte: "fort",
+  resistances: "200 % Feu (à éviter absolument), 0 % dans tous les autres éléments",
+  os: true,
+  osDetail: "L'Œuf de la mort, une invocation invulnérable, attire tout en ligne puis détonne au 2e tour en tuant tous les personnages dans un rayon de 4.",
+  invul: true,
+  invulDetail: "Lui-même n'est pas invulnérable, mais son Œuf de la mort l'est, et Robotisation rend un de ses alliés invulnérable pendant 1 tour.",
+  delock: "",
+  piege: "Ne restez jamais en ligne ni à 4 cases de l'Œuf de la mort : il est invulnérable, inutile d'essayer de le tuer — il faut sortir de la zone.",
+  tactiques: [
+    "N'attaquez surtout pas en Feu : 200 % de résistance. Tous les autres éléments passent à 0 %.",
+    "Retirez-lui des PM : il n'en a que 5, le brider limite ses lignes de tir.",
+    "Tacklez-le si le retrait de PM échoue.",
+    "Évitez ses lignes pour esquiver le Rayon d'émeraude.",
+    "L'état Insoignable et le poison du Rayon d'émeraude sont désenvoûtables."
+  ],
+  effets: "Rayon d'émeraude : 400 Feu en croix, état Incurable 2 tours et poison Feu à 15 % des PV. Invoque un Gobus instable qui explose au 2e tour avec un effet aléatoire en rayon 2. Esprit robotique : +50 Puissance à ses alliés chaque tour. Très résistant partout sauf à l'Eau et à l'Air (0 %).",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-le-docteur-eggob.html"
+},
+{
+  nom: "Dremoan",
+  categorie: "recherche",
+  aberration: null,
+  element: "Feu / Eau",
+  pv: 24000,
+  score: 1680,
+  difficulte: "fort",
+  resistances: "La fiche indique Neutre 0 %, Terre 40 %, Air et Feu 50 %, Eau 60 %, mais le guide recommande le Feu. Source contradictoire — vérifiez en combat.",
+  os: true,
+  osDetail: "Double menace : sa propre mort tue tout dans un rayon de 3, et la mort d'un Germe tue tout dans un rayon de 2 (« Abominable Tragédie »).",
+  invul: true,
+  invulDetail: "Commence le combat invulnérable, via l'état « Abomination ».",
+  delock: "Il commence invulnérable. S'il est accompagné : tuez un monstre, il le ressuscite en Zombi puis le transforme en Germe, ce qui lève l'invulnérabilité. S'il est seul : invoquez une créature, il la zombifie puis la tue pour en faire un Germe. Impossible avant son tour 3.",
+  piege: "Éloignez-vous avant de porter le coup fatal : sa mort tue tout dans un rayon de 3. Idem à la mort de chaque Germe (rayon 2).",
+  tactiques: [
+    "Un seul Germe suffit à délock : ne tuez qu'un seul monstre.",
+    "N'invoquez pas s'il est accompagné, pour ne pas multiplier les Germes.",
+    "Les Germes explosent après 4 tours et le soignent massivement : 10 000 PV pour lui, 2500 pour les monstres. Ne traînez pas.",
+    "Tuez-le en premier ou en deuxième une fois délock.",
+    "Chaque monstre allié lui retire 1500 vitalité et 50 puissance."
+  ],
+  effets: "Ronces de l'assassin : 550 Feu en vol de vie, portée 15 PO. Mains crochues : 550 Eau en ligne, retire 2 à 3 PM. Pourrissement accéléré, au tour 3 puis toutes les 5 tours : touche tout le monde, &minus;100 PM, poison neutre et Pesanteur. Résistances : Feu 0 % (à privilégier), Eau 60 %, Terre et Neutre 50 %.",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-dremoan.html"
+},
+{
+  nom: "Grand Kongoku",
+  categorie: "recherche",
+  aberration: null,
+  element: "Neutre",
+  pv: 30000,
+  score: 2040,
+  difficulte: "fort",
+  resistances: "Eau −10 % et Air −5 % (à privilégier), Feu, Terre et Neutre +15 à 20 %",
+  os: false,
+  osDetail: "Aucun OS scripté documenté. Le danger vient du cumul : l'Uppercut repousse de 20 cases en Super Singe, et l'impact contre un obstacle proche fait très mal.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Coupez la ligne de vue entre le boss et sa Cocolune : s'il la voit, il gagne +500 Puissance et +5000 PV.",
+  tactiques: [
+    "Ne perdez pas de temps à tuer la Cocolune : elle se réinvoque après 1 tour.",
+    "Tuez le Grand Kongoku avant les adds.",
+    "Bloquez la Cocolune avec des invocations statiques pour casser sa ligne de vue.",
+    "Appliquez Inébranlable, Enraciné ou Indéplaçable — le glyphe Féca est idéal — contre les poussées.",
+    "Après une attirance de la Cocolune, sortez de sa ligne de vue : elle applique Pacifiste.",
+    "Frappez en Eau ou en Air."
+  ],
+  effets: "Invoque une Cocolune de 15 000 PV, inamovible, qui se réinvoque 1 tour après sa mort. Elle applique Pesanteur à tous, attire tous les ennemis de 10 cases par tour et applique Pacifisme en ligne de vue. Uppercut magistral : 300 neutre, repousse de 10 cases (20 en Super Singe). Saruharuha : 400 neutre en ligne sur 10. Faible à l'Eau (&minus;10 %) et à l'Air (&minus;5 %).",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-le-grand-kongoku.html"
+},
+{
+  nom: "Hin",
+  categorie: "recherche",
+  aberration: null,
+  element: "Terre",
+  pv: 21000,
+  score: 1560,
+  difficulte: "moyen",
+  resistances: "Air −10 % (à privilégier), Feu +10 %, Eau +15 %, Terre +40 %",
+  os: true,
+  osDetail: "Tue tous les personnages situés à 10 PO ou plus de lui, en début de chacun de ses tours, à partir du tour 2.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "C'est l'inverse du réflexe habituel : s'éloigner vous tue. Restez collés. Attention, ses nombreuses poussées servent justement à vous éloigner de force.",
+  tactiques: [
+    "Restez en permanence à 9 cases maximum. C'est l'inverse du réflexe habituel.",
+    "Dépensez le moins de PM possible : le poison de terrain retire 5 PV Terre par PM utilisé.",
+    "Privilégiez les sorts mono-ligne puissants : chaque ligne de dégâts déclenche Distanss, qui vous repousse de 3 cases et lui donne 1 PM.",
+    "Méfiez-vous du combo Tétropré plus éloignement progressif, qui vous laisse à plus de 9 PO sans PM pour revenir.",
+    "Frappez en Air (−10 %)."
+  ],
+  effets: "Tétroloin, automatique : poison de 5 PV par PM utilisé, et déclenche l'OS. Distanss : +1 PM et repousse de 3 par ligne de dégâts subie, cumulatif sur 2 tours — évitez donc les sorts multi-coups. Pouss Pouss : 100 Terre et repousse de 3, portée exactement 2. Tétropré : 150 Terre, &minus;3 PM, repousse de 3 en rayon 3. Faible à la Terre (&minus;10 %).",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-hin.html"
+},
+{
+  nom: "Homar Medali",
+  categorie: "recherche",
+  aberration: null,
+  element: "Air / Eau",
+  pv: 29000,
+  score: 2040,
+  difficulte: "fort",
+  resistances: "Terre −5 % (à privilégier), Feu +10 %, Air +15 %, Eau +20 %, Neutre +30 %",
+  os: false,
+  osDetail: "Aucun OS documenté. Le danger vient de Drachetaulque sur une cible déjà marquée par Draché, qui ajoute 20 % de ses PV en dégâts Eau.",
+  invul: true,
+  invulDetail: "Invulnérabilité infinie, qu'il déclenche lui-même en plaçant Télépunch.",
+  delock: "Son invulnérabilité, infinie, se déclenche quand il place Télépunch. Elle ne se retire qu'en le frappant en mêlée — à refaire chaque tour.",
+  piege: "Une équipe entièrement à distance ne peut pas le délock : il faut quelqu'un capable de tenir le corps-à-corps.",
+  tactiques: [
+    "Deux stratégies possibles. Distance : gardez-le à plus de 12 cases, il ne peut plus rien faire, mais sa Puissance monte.",
+    "Mêlée : frappez-le chaque tour avec un petit sort (type Flamiche) juste pour retirer l'invulnérabilité, puis tuez-le vite.",
+    "En mêlée, restez à 3 cases ou moins : Bain de houle lui donne +15 Puissance cumulable par personnage au-delà de 3 PO.",
+    "Tuez d'abord les Mantaze, qui frappent fort à distance.",
+    "Frappez en Terre (−5 %).",
+    "Chaque monstre allié lui retire 2000 vitalité et 50 puissance."
+  ],
+  effets: "Télépunch : 650 Air en vol de vie de 2 à 5 PO, avec échange de place — c'est ce sort qui déclenche son invulnérabilité. Drachetaulque, en mêlée : 650 Eau, repousse de 3, applique Draché. Hypercut : 400 Terre en zone 3×3, &minus;2 PM. Bain de houle : +15 Puissance cumulatif et infini par personnage situé au-delà de 3 PO, chaque tour.",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-le-homard-medali.html"
+},
+{
+  nom: "Katigrou",
+  categorie: "recherche",
+  aberration: null,
+  element: "Neutre / Terre",
+  pv: 15000,
+  score: 1200,
+  difficulte: "moyen",
+  resistances: "50 % Neutre (à éviter), 0 % dans tous les autres éléments",
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Grougrou inflige 20 % de ses PV manquants en Terre : plus vous le descendez, plus il frappe fort. La fin du combat est la phase la plus dangereuse.",
+  tactiques: [
+    "Restez à 6 PO minimum (ses 5 PM plus 1 de portée mêlée) pour éviter Grougrou.",
+    "Érodez-le : réduire ses PV max réduit ses PV manquants, donc les dégâts de Grougrou.",
+    "Appliquez Pesanteur pour l'empêcher de se téléporter avec Bond improbable.",
+    "Tuez-le vite une fois entamé : ses dégâts montent à mesure qu'il perd des PV.",
+    "Frappez dans n'importe quel élément sauf le Neutre.",
+    "Chaque monstre allié lui retire 1000 vitalité et 50 puissance."
+  ],
+  effets: "Jovialité, passif : vole 1 PA esquivable par tour en croix autour de lui. Bond improbable : téléportation jusqu'à 12 PO et 500 neutre en zone à l'arrivée. Grougrou, en mêlée : 200 neutre plus 20 % de ses PV manquants en Terre. Broukeul : maximise les effets aléatoires d'un monstre pendant 2 tours.",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-katigrou.html"
+},
+{
+  nom: "Khepricorne",
+  categorie: "recherche",
+  aberration: null,
+  element: "Feu / Terre",
+  pv: 32000,
+  score: 2040,
+  difficulte: "fort",
+  resistances: "Eau 5 % et Air 10 % (à privilégier), Feu 15 %, Terre 20 %, Neutre 25 %",
+  os: false,
+  osDetail: "Le guide ne documente aucune mécanique de mort instantanée. Le danger vient du vol continu de caractéristiques et des dégâts de poussée de la Boule.",
+  invul: true,
+  invulDetail: "Commence dans l'état « Héliopolis », invulnérable et sans limite de durée.",
+  delock: "Il commence invulnérable (état « Héliopolis »). Il suffit de lui infliger une seule ligne de dégâts, même si elle fait 0, pour le rendre vulnérable pendant 3 tours.",
+  piege: "Ne laissez jamais plus de 10 cases entre le boss et sa Boule putride : toute l'équipe prend alors 750 Feu.",
+  tactiques: [
+    "Le délock est trivial : une ligne de dégâts, même à 0, suffit.",
+    "En devenant vulnérable il gagne +20 Tacle, +3 PM, +50 esquive PM et l'état Intacklable, qui réduit les dégâts de 110 par coup pendant 3 tours.",
+    "Maintenez le boss et la Boule proches l'un de l'autre.",
+    "Ne restez pas dans la ligne de la Boule : la poussée peut atteindre 28 cases.",
+    "Ne laissez pas les Boulettes putrides adjacentes à vos personnages (érosion cumulée).",
+    "Tuez-le en priorité, il vole des caractéristiques en continu.",
+    "Frappez en Eau ou en Air."
+  ],
+  effets: "Phase invulnérable — Bouse de Feu : 300 Feu longue portée, vole 40 à toutes les caractéristiques ; Coup de Bouse : 550 neutre en vol de vie, vole 1 PA. Phase vulnérable, il invoque une Boule putride — Roulé-bousé : pousse la boule sur 28 cases, 900 Terre et Pesanteur en ligne ; Bouse de là : téléportation avec la boule, il se soigne d'environ 3000 PV, 500 Air, et invoque 4 Boulettes putrides ; Avoir les Bouses : attire de 4 vers la boule, piège, 600 Feu et &minus;400 Puissance. Au-delà de 6 PO : &minus;6 PO et &minus;3 PA.",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-le-khepricorne.html"
+},
+{
+  nom: "Maxi-malle",
+  categorie: "recherche",
+  aberration: null,
+  element: "Feu / Air",
+  pv: 8900,
+  score: 720,
+  difficulte: "faible",
+  resistances: "Feu −20 % et Eau −10 % (à privilégier), Air +10 %, Neutre +20 %, Terre +40 %",
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Ne pas la pousser : Gonflette lui donne +1 PM par poussée subie, cumulatif et infini. Évitez aussi de multiplier les petites lignes de dégâts, qui renforcent son Décoffrage brut de +10 par ligne.",
+  tactiques: [
+    "Restez à distance : Décoffrage brut ne fonctionne qu'en mêlée.",
+    "Ne la poussez jamais : +1 PM cumulable et infini à chaque poussée.",
+    "Privilégiez les sorts mono-ligne : chaque ligne de dégâts renforce Décoffrage brut de +10.",
+    "Frappez en Feu ou en Eau."
+  ],
+  effets: "Macro-Ondes : 80 Feu en vol de vie sur rayon 2, vole 2 PA esquivables, applique Pesanteur, portée 8 PO. Décoffrage brut, en mêlée : 120 Air en vol de vie sur rayon 2, repousse de 2, &minus;200 Puissance. Faible au Feu (&minus;20 %) et à l'Air (&minus;10 %).",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-la-maxi-malle.html"
+},
+{
+  nom: "Mekamouth",
+  categorie: "recherche",
+  aberration: null,
+  element: "Feu / Eau",
+  pv: 34000,
+  score: 2040,
+  difficulte: "fort",
+  resistances: "Privilégiez l'Eau et l'Air ; le Feu est fortement résisté. (La fiche du site se contredit sur les chiffres exacts.)",
+  os: false,
+  osDetail: "Le guide ne documente aucune mécanique de mort instantanée. C'est un combat d'usure.",
+  invul: true,
+  invulDetail: "Invulnérable dès le départ et sans limite de durée.",
+  delock: "Il commence invulnérable à l'infini. Il faut qu'il termine son tour dans le glyphe bleu en croix de taille 1, posé par Surtension. Le glyphe persiste tout le combat et se relance toutes les 3 tours.",
+  piege: "Sans manipulation du glyphe bleu, il reste invulnérable et le combat est perdu d'avance.",
+  tactiques: [
+    "Enfermez-le entre deux Cawottes ou invocations statiques pour le forcer à finir son tour dans le glyphe de délock.",
+    "Les Cawottes résistent aux glyphes mais meurent à Spahunglif : prévoyez de les remplacer toutes les 6 tours.",
+    "Érodez-le plutôt que de le taper : il se soigne en continu via ses glyphes.",
+    "Dépensez peu de PM : le poison initial inflige 15 dégâts Eau par PM utilisé, pour tout le combat.",
+    "Ne terminez pas votre tour en ligne avec lui : ses glyphes ont besoin d'une ligne.",
+    "Évitez le glyphe invisible « La défense c'est l'attaque » : −100 dégâts pendant 2 tours.",
+    "Chaque monstre allié lui retire 2000 vitalité et 50 puissance."
+  ],
+  effets: "Applique dès le début &minus;2 PA pour tout le combat, et un poison de 15 Eau par PM utilisé, également pour tout le combat. Glyglyphe (rouge) : 1100 Feu en rayon 2, chaque tour. Mekabouste (vert) : &minus;20 % de résistance et Pesanteur. Liquide de refroidissement (bleu) : 25 % d'érosion et poison Eau de 100. Spahunglif : 600 Feu plus 600 Eau en ligne illimitée, repousse de 8, &minus;3 PM et &minus;6 PO. Faible à la Terre (&minus;15 %).",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-mekamouth.html"
+},
+{
+  nom: "Monsieur Pingouin",
+  categorie: "recherche",
+  aberration: null,
+  element: "Eau",
+  pv: 14000,
+  score: 1080,
+  difficulte: "moyen",
+  resistances: "50 % Eau, 20 % Feu, 0 % dans les autres éléments (Terre, Air, Neutre à privilégier)",
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Son tour 1 retire &minus;100 PM et applique Pesanteur à toute votre équipe : prévoyez de ne pas pouvoir vous placer au premier tour.",
+  tactiques: [
+    "Le tour 1 est perdu d'avance (−100 PM et Pesanteur pour tous) : servez-vous-en pour buffer l'équipe plutôt que pour attaquer.",
+    "Restez à plus de 6 PO pour éviter Parapluie Gadget, dont l'effet le plus grave est de vous faire passer votre tour.",
+    "Contre « Mise en scène trompeuse », éloignez tous les alliés au-delà de 6 PO si votre tank ne peut pas encaisser.",
+    "Attention aux accompagnants : Mamansot donne +2 PM, Mansobèse et Timansot repositionnent.",
+    "Frappez en Terre, Air ou Neutre (0 %)."
+  ],
+  effets: "Gentleman du crime, tour 1 : &minus;100 PM et Pesanteur à toute l'équipe pendant 1 tour. Iceberg Saloon : soigne 400 PV et applique &minus;37 dégâts en rayon 4 pendant 3 tours. Parapluie Gadget, en mêlée : 250 Eau en croix plus un effet aléatoire (200 Feu, vol de PA, vol de PM, repousse de 2, ou passage du tour de la cible), jusqu'à 2 fois par tour. Mascarade rocambolesque : force un allié à encaisser tous les dégâts destinés aux alliés en rayon 6. Très résistant à l'Eau (50 %), 0 % ailleurs sauf au Feu.",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-monsieur-pingouin.html"
+},
+{
+  nom: "Morblok",
+  categorie: "recherche",
+  aberration: null,
+  element: "Air / Eau / Feu",
+  pv: 12000,
+  score: 960,
+  difficulte: "moyen",
+  resistances: "Eau 90 %, Feu 40 %, Air 40 %, Terre −5 %. Attention : la Terre est sa faiblesse mais déclenche un renvoi de 50 % des dégâts.",
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "Pas d'invulnérabilité, mais une réduction permanente de 30 % de tous les dégâts subis, plus un renvoi de dégâts.",
+  delock: "",
+  piege: "Chaque élément utilisé contre lui vous punit différemment : Eau donne &minus;1 PA, Feu retire 4 tours de durée d'effets, Air retire 50 Puissance, et Terre ou Neutre renvoie 50 % des dégâts. Choisissez votre élément en conséquence.",
+  tactiques: [
+    "Attaquez en Eau ou en Feu : ce sont les contre-effets les moins pénalisants, malgré la résistance.",
+    "N'attaquez jamais en Terre ni en Neutre : 50 % des dégâts vous sont renvoyés.",
+    "Restez à plus de 2 PO : Fragmentation renvoie 50 % des dégâts en rayon 2 autour de lui.",
+    "Chaque monstre allié lui retire 800 vitalité et 50 puissance."
+  ],
+  effets: "Armure réfléchissante : &minus;30 % de tous les dégâts subis pendant tout le combat, plus un malus à l'attaquant et à ses alliés en rayon 2 selon l'élément utilisé. Fragmentation : renvoie 50 % des dégâts subis en cercle de rayon 2, vos alliés compris. Chronocharge : 250 Air à 10 PO sans ligne de vue, +200 Puissance à tous ses alliés. Saute-heure : téléportation à 5 PO, attire, 100 Eau, +200 Tacle. Rajeunissement : 150 Feu en mêlée et il se soigne d'environ 160.",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-morblok.html"
+},
+{
+  nom: "Psikopompe",
+  categorie: "recherche",
+  aberration: null,
+  element: "Terre / Air / Neutre",
+  pv: 32000,
+  score: 2040,
+  difficulte: "fort",
+  resistances: "Terre −20 % et Air −25 % d'après la table des faiblesses ; la fiche annonce par ailleurs 45 à 50 % partout. Privilégiez la Terre et l'Air.",
+  os: true,
+  osDetail: "Piège majeur : soigner une cible sous l'état « Tue la cible » posé par Sentence la tue instantanément, et l'état n'est pas désenvoûtable. Bondage inflige aussi environ 2000 neutre, létal sur un personnage fragile.",
+  invul: true,
+  invulDetail: "Invulnérable en permanence dès le début du combat.",
+  delock: "Il commence invulnérable. Un simple retrait de PM le rend vulnérable — mais cela lui donne +63 PO pendant 2 tours, ce qui augmente la portée de tous ses sorts.",
+  piege: "NE SOIGNEZ PAS une cible marquée par Sentence : le soin la tue. C'est le piège le plus contre-intuitif du mode, et l'état ne se dissipe pas.",
+  tactiques: [
+    "Faites le retrait de PM à distance de préférence, à cause du +63 PO qu'il gagne juste après.",
+    "Placez-vous hors de sa ligne de vue immédiatement après le délock.",
+    "Un Pandawa tank avec de fortes résistances Neutre encaisse bien Bondage.",
+    "Ne restez pas adjacents à vos alliés : Tourment inflige 500 à 700 dégâts d'élément aléatoire aux personnages adjacents à un allié.",
+    "Concentrez-vous sur lui dès le début du combat.",
+    "Frappez en Terre ou en Air."
+  ],
+  effets: "Tourment, illimité : lui donne l'invulnérabilité, +3 PO à ses alliés, et inflige 500 à 700 dégâts d'élément aléatoire aux personnages adjacents à un allié en début de tour. Sentence : environ 1000 Terre en croix à 14 PO, plus l'état « Tue la cible » pendant 2 tours. Bondage, en mêlée : environ 2000 neutre (10 % des PV restants), maximise les effets aléatoires, applique Affaibli. Coupe-Jatte : environ 1000 Air, vole 4 PM par tour. Retour à l'envoyeur : renvoie les sorts en croix pendant 1 tour. Flagellation stimulante : +4 PA à ses alliés pendant 3 tours.",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-le-psikopompe.html"
+},
+{
+  nom: "Roub' Ignolles",
+  categorie: "recherche",
+  aberration: null,
+  element: "Feu / Air",
+  pv: 2100,
+  score: 600,
+  difficulte: "faible",
+  resistances: "20 % Feu, 10 % Eau, Air et Terre",
+  os: false,
+  osDetail: "Pas d'OS, mais l'accumulation d'explosions non gérées devient rapidement fatale.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Ne laissez pas les bombes vieillir : leur explosion passe de 50 Feu en croix au tour 0 à 100 Feu plus 100 Air en cercle de rayon 3 au tour 4.",
+  tactiques: [
+    "Détruisez les 4 bombes chaque tour si vous le pouvez : Téléportabombe permet des échanges de position dangereux.",
+    "Si vous laissez les bombes exploser, restez à plus de 3 PO.",
+    "Ne vous placez pas à 1 PO en diagonale de lui.",
+    "Il n'a que 2100 PV : il tombe très vite si vous l'atteignez.",
+    "Chaque monstre allié lui retire 150 vitalité et 50 puissance."
+  ],
+  effets: "Invoque chaque tour jusqu'à 4 Bomb'Ignolles à 1 PO dans ses diagonales. Les bombes ont 201 PV et réduisent les dégâts à distance de 50. Leur explosion monte en puissance : tour 0, 50 Feu en croix de taille 1 ; tour 1, 80 Feu en carré 3×3 ; tour 2, 100 Feu et 40 Air en cercle de rayon 2 ; tour 3, même chose en rayon 3 ; tour 4, 100 Feu et 100 Air en cercle de rayon 3. Pousse bombe déplace une bombe de 4 cases. Téléportabombe échange sa position avec une bombe, la booste de 100 Puissance et garantit son explosion au tour suivant. Vulnérabilité bombesque applique −20 à −40 % de résistance selon l'âge de la bombe.",
+  note: "Résistances complètes non documentées.",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-roub-ignolles.html"
+},
+{
+  nom: "Sicogne",
+  categorie: "recherche",
+  aberration: null,
+  element: "Air / Terre",
+  pv: 29000,
+  score: 2040,
+  difficulte: "fort",
+  resistances: "Feu −5 % et Terre −10 % (à privilégier), Eau +15 %, Air +20 %, Neutre +35 %",
+  os: true,
+  osDetail: "Tenter de fuir son corps-à-corps et rater le tacle vous tue, vous et tous les personnages à son contact. Son sort Agression tue par ailleurs toutes les invocations de la map à chaque tour.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Ne tentez pas de fuir son corps-à-corps sans être certain de réussir : un échec vous tue, vous et vos alliés au contact. Inutile aussi de compter sur les invocations, elle les tue toutes chaque tour.",
+  tactiques: [
+    "N'amenez pas d'invocations : elle les tue toutes chaque tour.",
+    "Si vous devez la repousser, faites-le en dernière action : toute manipulation spatiale termine immédiatement votre tour.",
+    "Restez à distance pour ne jamais avoir à fuir son contact.",
+    "Les malus de Fuite et de Puissance qu'elle applique sont désenvoûtables.",
+    "Tuez-la en priorité.",
+    "Frappez en Feu ou en Terre."
+  ],
+  effets: "Agression : 400 Air jusqu'à 10 PO sans ligne de vue, et tue toutes les invocations à chaque tour. Annihilation : 1000 Terre à 3 cases ou moins, &minus;3 PM pendant 4 tours, &minus;150 Puissance. Charge destructrice : téléportation, 250 Air et 250 Terre en rayon 3, +100 Tacle. Superpuissance : +400 Puissance, +4 PA et +10 % de critique à ses alliés, et maximise vos effets aléatoires. Pose des glyphes bleus chaque tour. Faible à l'Air (&minus;10 %).",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-sicogne.html"
+},
+{
+  nom: "Takomako",
+  categorie: "recherche",
+  aberration: null,
+  element: "Neutre",
+  pv: 29000,
+  score: 2040,
+  difficulte: "fort",
+  resistances: "Air 5 % (à privilégier), Feu 10 %, Neutre 20 %, Terre 25 %, Eau 35 %",
+  os: true,
+  osDetail: "Pas d'OS scripté, mais atteindre 10 niveaux de Folie tue le personnage. Paliers : Folie 2 dégâts subis doublés, Folie 4 soins divisés par deux, Folie 6 dégâts doublés à nouveau, Folie 10 mort.",
+  invul: true,
+  invulDetail: "Se rend invulnérable 1 tour dès que plus personne n'est assez près de lui.",
+  delock: "Il se rend invulnérable 1 tour dès qu'aucun personnage ne se trouve dans un rayon de 5 autour de lui en début de tour. Gardez donc quelqu'un collé en permanence.",
+  piege: "Restez collés : s'éloigner le rend invulnérable. À l'inverse, ses dégâts sont inversement proportionnels aux PM qu'il a dépensés, donc le forcer à bouger réduit sa frappe.",
+  tactiques: [
+    "Maintenez en permanence un personnage à 5 PO maximum.",
+    "Videz-lui ses PM (Retraite Anticipée, Duel) : ses dégâts sont inversement proportionnels aux PM dépensés, et sans PM il ne peut pas approcher.",
+    "Cachez quelques tours les personnages trop chargés en Folie : on en perd 1 niveau par début de tour.",
+    "Il cible en priorité les invocations non statiques : utilisez-les comme leurre.",
+    "Restez hors ligne de vue pour éviter Makomak (Pacifiste et Insoignable).",
+    "Tuez-le vite : il gagne 1 PM par tour, jusqu'à 10.",
+    "Frappez en Air (5 %)."
+  ],
+  effets: "Takotak : jusqu'à 2500 neutre, portée 10 sans ligne de vue, dégâts inversement proportionnels aux PM qu'il a dépensés dans son tour, applique Folie. Makomak : Pacifiste 1 tour et Incurable 1 tour, jusqu'à 2 fois par tour. Gagne +1 PM par tour, jusqu'à 10. Le système de Folie applique des paliers de malus aux niveaux 2, 4 et 6. Résistances de 20 % uniformes.",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-takomako.html"
+},
+{
+  nom: "Vengeuse Masquée",
+  categorie: "recherche",
+  aberration: null,
+  element: "Eau",
+  pv: 20000,
+  score: 1440,
+  difficulte: "moyen",
+  resistances: "200 % Eau (à éviter absolument), 25 % dans les autres éléments",
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "Pas d'invulnérabilité, mais Justice aveugle lui donne +50 % de résistance pendant 2 tours à chaque retrait de portée.",
+  delock: "",
+  piege: "Ne lui retirez jamais de PO : chaque retrait lui donne +50 % de résistance pendant 2 tours. Et n'attaquez pas en Eau, où elle a 200 % de résistance.",
+  tactiques: [
+    "N'attaquez jamais en Eau : 200 % de résistance.",
+    "Ne lui retirez pas de PO : +50 % de résistance pendant 2 tours à chaque tentative.",
+    "Gardez-la au-delà de 11 PO pour éviter son attaque rapprochée, qui vole 26 à 50 Chance.",
+    "Amenez un désenvoûteur : son buff d'équipe (+50 dégâts, +2 PM, +10 % critique, +4 PO) se relance toutes les 4 tours.",
+    "Chaque monstre allié lui retire 1300 vitalité et 50 puissance."
+  ],
+  effets: "Coup de Bulle : 800 Eau de 2 à 15 PO, retire 2 à 3 PM. Attaque vengeresse, portée 1 PO : 800 Eau en vol de vie, vole 26 à 50 Chance (75 en coup critique) pendant 4 tours. Esprit de vengeance : +50 dégâts, +2 PM, +10 % de critique et +4 PO à tous les monstres pendant 4 tours. Résistance à l'Eau extrême (200 %).",
+  note: "",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-vengeuse-masquee.html"
+},
+{
+  nom: "Voldelor",
+  categorie: "recherche",
+  aberration: null,
+  element: "Feu / poison Eau",
+  pv: 29000,
+  score: 2040,
+  difficulte: "fort",
+  resistances: "Eau −5 % (à privilégier), Neutre 0 %, Feu +80 %, Terre +100 %",
+  os: true,
+  osDetail: "Armada Cadavra tue toute cible portant la Marque des Mangelors dans un rayon de 3 autour de lui. Le personnage marqué doit rester à 9 PO ou plus.",
+  invul: false,
+  invulDetail: "Pas d'invulnérabilité, mais Magitation lui donne &minus;50 % de dégâts subis.",
+  delock: "",
+  piege: "Le frapper vous marque de la Marque des Mangelors pour 1 tour — et c'est cette marque qui vous rend tuable par Armada Cadavra. Après avoir frappé, éloignez-vous immédiatement à 9 PO ou plus.",
+  tactiques: [
+    "Nettoyez tous les mobs qui l'accompagnent AVANT de le frapper une seule fois.",
+    "Une fois marqué, éloignez le porteur à plus de 9 PO avant son tour.",
+    "Un Pandawa qui porte le personnage marqué annule l'OS et l'échange de position.",
+    "Ne restez pas groupés : Armada Cadavra frappe en cercle de rayon 3 avec vol de vie.",
+    "Attaquez en Eau. Évitez le Feu (+80 %) et surtout la Terre (+100 %).",
+    "Il ressuscite un mob en zombi à 70 % de ses PV toutes les 3 tours."
+  ],
+  effets: "Mécanique de Marque des Mangelors : le frapper vous marque et le marque pour 1 tour, ce qui active les effets spéciaux de ses sorts. Armada Cadavra : 750 Feu en vol de vie sur rayon 3 à son corps-à-corps. Sort scellé : 20 % d'érosion et poison Eau de 61 à 70 sur 5 tours, portée 4 à 12 PO. Magitation : échange de place avec la cible marquée à portée illimitée et sans ligne de vue, plus &minus;50 % de dégâts subis. Retour à la vie : ressuscite le dernier allié mort en zombie à 70 % de ses PV, toutes les 3 tours. Faible à l'Eau (&minus;5 %).",
+  note: "Le guide conseille aussi la Terre, ce qui contredit sa propre table de résistances (+100 %). Privilégiez l'Eau.",
+  source: "https://www.dofuspourlesnoobs.com/on-recherche-voldelor.html"
+},
+
+/* ---------- MOBS DE ZONE HAUT NIVEAU ---------- */
+{
+  nom: "Chevrotine",
+  categorie: "zone",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: false,
+  osDetail: "Pas d'OS, mais une paralysie assez sévère pour vous faire perdre un tour entier.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Inflige &minus;100 PM, Pesanteur et Inébranlable chaque tour via ses invocations. L'état Inébranlable empêche même vos alliés de vous pousser pour vous dégager une ligne de vue.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Fantôme Hicide / Fantôme Apéro",
+  categorie: "zone",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Invocations à PM élevé et dotées de tacle, avec 40 à 60 % de résistances. Impose une gestion d'invocations constante qui allonge fortement le combat.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Maître Bolet",
+  categorie: "zone",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: false,
+  osDetail: "Pas d'OS direct, mais il accélère toute la salle.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Cible prioritaire : tant qu'il est en vie, tous les monstres du cercle avancent bien plus vite que prévu.",
+  tactiques: [],
+  effets: "Donne +2 à +4 PM à tous ses alliés dans un cercle de rayon 5, pendant 4 tours.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Martoa",
+  categorie: "zone",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "moyen",
+  resistances: null,
+  os: true,
+  osDetail: "Le cumul des gros dégâts directs et du poison sur 2 tours peut suffire à tuer.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Gros dégâts directs, doublés d'un poison cumulatif qui inflige les mêmes dégâts sur 2 tours.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Blop / Biblop",
+  categorie: "zone",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "moyen",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Les Blops invoquent des Biblops eux-mêmes boostés en dégâts et en tacle par les Songes : chaque Blop équivaut en pratique à deux monstres.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Cooleuvre",
+  categorie: "zone",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "moyen",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: true,
+  invulDetail: "Devient invisible pendant 2 tours, ce qui équivaut à une invulnérabilité tactique le temps de la retrouver.",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Résistances très négatives compensées par des PV élevés : elle encaisse mal mais longtemps.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Glourséleste",
+  categorie: "zone",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: true,
+  osDetail: "Tue les joueurs qui infligent ou subissent des dégâts de poussée, et la mécanique reste active même après sa mort.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Sa mécanique de poussée survit à sa mort : le tuer ne vous libère pas. Coupez les poussées pour tout le combat, et méfiez-vous doublement des poussées multi-cases.",
+  tactiques: [],
+  effets: "Mécanique de mort par poussée, persistante après son décès.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Tengu Givrefoux",
+  categorie: "zone",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "moyen",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Invocations aléatoires répétées qui rallongent les combats. Les alliés touchés en mêlée passent Insoignables pendant 1 tour.",
+  note: "La difficulté tient surtout au hasard des invocations.",
+  source: ""
+},
+{
+  nom: "Trancharnier",
+  categorie: "zone",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: true,
+  osDetail: "Agit deux fois par tour avec de gros dégâts : le cumul des deux actions peut tuer un personnage fragile.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Téléportation illimitée, deux actions par tour, gros dégâts. Impossible de le tenir à distance.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Barbroussa",
+  categorie: "zone",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: true,
+  osDetail: "Ses dégâts valent 15 % des PV : combinés à un multiplicateur de PV comme Ilyzaelle, ils deviennent létaux.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Vérifiez s'il est accompagné d'Ilyzaelle ou d'un autre buff de PV : c'est ce qui transforme une gêne en danger mortel.",
+  tactiques: [],
+  effets: "Dégâts basés sur 15 % des PV de la cible.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Shihan",
+  categorie: "zone",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "moyen",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Se soigne de 10 % de ses PV maximum à chaque tour. Combiné à un multiplicateur de PV, il devient très long à abattre et peut faire traîner le combat indéfiniment.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Submergés / Trépamorts",
+  categorie: "zone",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: true,
+  invulDetail: "La résurrection des alliés équivaut à une quasi-invulnérabilité de groupe tant qu'elle n'est pas contrée.",
+  delock: "",
+  piege: "Ils ressuscitent leurs alliés morts, sauf ceux tués avec le sort Nécronyx. Tuer normalement ne sert à rien.",
+  tactiques: [],
+  effets: "Particulièrement pénibles dans les donjons à vagues, où le cycle de résurrection ne s'arrête jamais.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Corruption",
+  categorie: "zone",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: true,
+  osDetail: "Le cumul de maladies, poison et érosion peut tuer, surtout combiné à des sources de dégâts au retrait de PA ou PM.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Applique l'état « peau pourrissante » : maladies, poison et érosion cumulés.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Imagami / Amirukam",
+  categorie: "zone",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Dégâts excessifs via des invocations contrôlables, jugés trop élevés par rapport à leur version de donjon classique.",
+  note: "",
+  source: ""
+},
+
+/* ---------- EFFETS DE SALLE RATTACHÉS À UN MONSTRE ---------- */
+{
+  nom: "Rat Noir",
+  categorie: "effet",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: true,
+  invulDetail: "Rend les ennemis invulnérables aux dégâts à distance.",
+  delock: "",
+  piege: "Bloque tout un archétype de dégâts : une équipe entièrement à distance ne peut rien faire. Prévoyez du corps-à-corps.",
+  tactiques: [],
+  effets: "Effet de salle appliqué à l'ensemble des ennemis présents.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Gelées Royales",
+  categorie: "effet",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "moyen",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: true,
+  invulDetail: "Invulnérabilité partielle : un ennemi ne peut subir que 2 attaques à distance au maximum par tour.",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Effet de salle limitant le nombre d'attaques à distance encaissables par tour.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Maître Pandore",
+  categorie: "effet",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "moyen",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: true,
+  invulDetail: "Rend invulnérables les invocations ennemies des défenseurs.",
+  delock: "",
+  piege: "Inutile de perdre des tours à taper les invocations : concentrez-vous sur les invocateurs.",
+  tactiques: [],
+  effets: "Effet de salle portant sur les invocations adverses.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Sohincter Cell",
+  categorie: "effet",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "faible",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Place les invocations ennemies dans l'état Inébranlable, ce qui les rend insensibles au contrôle et au déplacement.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Dragon Cochon",
+  categorie: "effet",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: true,
+  osDetail: "Un allié qui subit 3 dégâts de poussée dans le combat meurt.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Comptez les poussées subies par chaque personnage : la troisième est fatale. Les dégâts de poussée ennemis sont en plus majorés de +100.",
+  tactiques: [],
+  effets: "Effet de salle sur les dégâts de poussée.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Grolloum",
+  categorie: "effet",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "moyen",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Ne tentez aucun retrait de PO, PA ou PM : chaque tentative donne 8000 résistances fixes à l'ennemi visé. Piège majeur pour les classes de contrôle.",
+  tactiques: [],
+  effets: "Effet de salle punissant les tentatives de retrait de caractéristiques.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Tanukouï San",
+  categorie: "effet",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: true,
+  osDetail: "Chaque dégât de poussée subi retire 20 % de la vitalité maximale : trois à quatre poussées suffisent à tuer.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Évitez toute source de poussée, y compris les vôtres sur vos propres alliés.",
+  tactiques: [],
+  effets: "Effet de salle sur les dégâts de poussée.",
+  note: "Signalé comme incompatible avec l'effet Merkator.",
+  source: ""
+},
+{
+  nom: "Kimbo",
+  categorie: "effet",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "faible",
+  resistances: null,
+  os: false,
+  osDetail: "Effet à votre avantage : permet au contraire de tuer les monstres très rapidement.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Son glyphe retire 400 % de résistances à tous les monstres pendant un tour. C'est une fenêtre de burst à exploiter à fond.",
+  note: "Signalé comme abusable et déséquilibré par la communauté.",
+  source: ""
+},
+{
+  nom: "Minotot",
+  categorie: "effet",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: true,
+  osDetail: "Un allié qui tente de se détacler meurt instantanément.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Désactivez le réflexe de détaclage. C'est particulièrement dangereux pour les classes habituées à se dégager du corps-à-corps chaque tour.",
+  tactiques: [],
+  effets: "Effet de salle punissant le retrait de tacle.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Merkator",
+  categorie: "effet",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "moyen",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "Frappez chaque ennemi au moins une fois avant son tour : un ennemi qui n'a reçu ni dégâts de mêlée ni dégâts à distance gagne 2 PM.",
+  tactiques: [],
+  effets: "Effet de salle récompensant les ennemis épargnés.",
+  note: "Signalé comme incompatible avec l'effet Tanukouï San.",
+  source: ""
+},
+{
+  nom: "Toxoliath",
+  categorie: "effet",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "fort",
+  resistances: null,
+  os: false,
+  osDetail: "Pas d'OS en soi, mais un amplificateur qui rend létaux des dégâts habituellement supportables.",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Multiplie par 1,5 tous les dégâts indirects que vous subissez : poison, glyphe, piège, invocation et poussée.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Kankreblath",
+  categorie: "effet",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "moyen",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Double les soins reçus par les ennemis et divise par deux ceux de vos alliés. Rend les combats d'usure très longs et dangereux.",
+  note: "",
+  source: ""
+},
+{
+  nom: "Chafer Rönin",
+  categorie: "effet",
+  aberration: null,
+  element: null,
+  pv: null,
+  score: null,
+  difficulte: "moyen",
+  resistances: null,
+  os: false,
+  osDetail: "",
+  invul: false,
+  invulDetail: "",
+  delock: "",
+  piege: "",
+  tactiques: [],
+  effets: "Un allié touché en mêlée passe Pacifiste pendant 2 tours et ne peut plus attaquer du tout.",
+  note: "",
+  source: ""
+}
+
+];
+/* == FIN DONNEES == */
+/* ==================================================================
+   LOGIQUE
+   ================================================================== */
+
+const CATEGORIES = {
+  boss:      { label: "Boss de donjon",    court: "Boss",     icone: "i-boss" },
+  recherche: { label: "Avis de recherche", court: "Recherche", icone: "i-recherche" },
+  zone:      { label: "Mob de zone",       court: "Zone",     icone: "i-zone" },
+  effet:     { label: "Effet Songes",      court: "Effet",    icone: "i-effet" }
+};
+
+/* Retire les accents pour que « founoroshi » trouve « Founoroshi »
+   et « dantinea » trouve « Dantinéa ». */
+const sansAccent = (s) =>
+  (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/* Texte indexé pour la recherche : on cherche aussi dans les mécaniques
+   et les conseils, pour retrouver un monstre dont on ne se rappelle que
+   l'effet — ou tous ceux où une classe est recommandée. */
+MONSTRES.forEach(m => {
+  m._index = sansAccent([
+    m.nom, CATEGORIES[m.categorie].label, m.aberration, m.element, m.resistances,
+    m.effets, m.piege, m.delock, m.osDetail, m.invulDetail, m.note,
+    (m.tactiques || []).join(" ")
+  ].join(" "));
+});
+
+function classeElement(element) {
+  if (!element) return null;
+  const e = sansAccent(element);
+  if (e.includes("terre")) return "e-terre";
+  if (e.includes("feu"))   return "e-feu";
+  if (e.includes("eau"))   return "e-eau";
+  if (e.includes("air"))   return "e-air";
+  return "e-neutre";
+}
+
+/* ---------------------- NOTES PERSONNELLES ----------------------- */
+/* Stockées sur l'appareil, indexées par nom de monstre (les noms sont
+   uniques). Aucun serveur : elles restent privées et marchent hors-ligne. */
+
+const CLE_NOTES = "songes-notes-v1";
+
+function chargerNotes() {
+  try {
+    const brut = localStorage.getItem(CLE_NOTES);
+    return brut ? JSON.parse(brut) : {};
+  } catch {
+    // Stockage indisponible (navigation privée, quota) : on continue
+    // sans notes plutôt que de casser l'application.
+    return {};
+  }
+}
+
+let NOTES = chargerNotes();
+
+function ecrireNotes() {
+  try {
+    localStorage.setItem(CLE_NOTES, JSON.stringify(NOTES));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const note = (nom) => (NOTES[nom] || "").trim();
+
+function definirNote(nom, texte) {
+  const t = (texte || "").trim();
+  if (t) NOTES[nom] = t; else delete NOTES[nom];
+  const ok = ecrireNotes();
+  majResumeNotes();
+  return ok;
+}
+
+const etat = {
+  texte: "",
+  categorie: "tous",
+  dangers: new Set(),
+  resultats: [],
+  ouverte: false,
+  monstreOuvert: null
+};
+
+const $recherche = document.getElementById("recherche");
+const $vider     = document.getElementById("vider");
+const $grille    = document.getElementById("grille");
+const $compteur  = document.getElementById("compteur");
+const $voile     = document.getElementById("voile");
+const $feuille   = document.getElementById("feuille");
+const $entete    = document.getElementById("feuille-entete");
+const $corps     = document.getElementById("feuille-corps");
+
+/* ------------------------- FILTRES ------------------------- */
+
+function construireFiltres() {
+  const cats = document.getElementById("filtres-cat");
+  const dangers = document.getElementById("filtres-danger");
+
+  const boutonCat = (cle, label, icone) => {
+    const n = cle === "tous" ? MONSTRES.length
+                             : MONSTRES.filter(m => m.categorie === cle).length;
+    const b = document.createElement("button");
+    b.className = "chip" + (etat.categorie === cle ? " actif" : "");
+    b.type = "button";
+    b.innerHTML = `<svg><use href="#${icone}"/></svg>${label}<span class="compte">${n}</span>`;
+    b.addEventListener("click", () => {
+      etat.categorie = cle;
+      construireFiltres();
+      rendre();
+    });
+    return b;
+  };
+
+  cats.innerHTML = "";
+  cats.appendChild(boutonCat("tous", "Tous", "i-tous"));
+  Object.entries(CATEGORIES).forEach(([cle, c]) =>
+    cats.appendChild(boutonCat(cle, c.court, c.icone)));
+
+  const boutonDanger = (cle, label, icone, classe) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `chip ${classe}` + (etat.dangers.has(cle) ? " actif" : "");
+    b.innerHTML = icone ? `<svg><use href="#${icone}"/></svg>${label}` : label;
+    b.addEventListener("click", () => {
+      etat.dangers.has(cle) ? etat.dangers.delete(cle) : etat.dangers.add(cle);
+      construireFiltres();
+      rendre();
+    });
+    return b;
+  };
+
+  dangers.innerHTML = "";
+  dangers.appendChild(boutonDanger("os",     "Peut OS",    "i-os",     "f-os"));
+  dangers.appendChild(boutonDanger("invul",  "Invulnérable", "i-invul", "f-invul"));
+  dangers.appendChild(boutonDanger("delock", "Délock",     "i-delock", "f-delock"));
+  dangers.appendChild(boutonDanger("piege",  "Piège",      "i-piege",  "f-piege"));
+  dangers.appendChild(boutonDanger("fort",   "Difficile",  null,       "f-fort"));
+  dangers.appendChild(boutonDanger("perso",  "Mes notes",  "i-perso",  "f-perso"));
+}
+
+/* Tri alphabétique français : « Dantinéa » se range à D, pas après Z,
+   et « Père Ver » à P. Un Collator réutilisé plutôt qu'un localeCompare
+   par comparaison, qui recrée l'objet à chaque appel. */
+const alphabetique = new Intl.Collator("fr", {
+  sensitivity: "base",   // é = e, majuscules et minuscules confondues
+  numeric: true,
+  ignorePunctuation: true // « Roub' Ignolles » se range à R, pas avant tout
+});
+
+function filtrer() {
+  const q = sansAccent(etat.texte.trim());
+  return MONSTRES.filter(m => {
+    if (etat.categorie !== "tous" && m.categorie !== etat.categorie) return false;
+    if (etat.dangers.has("os")     && m.os !== true)    return false;
+    if (etat.dangers.has("invul")  && m.invul !== true) return false;
+    if (etat.dangers.has("delock") && !m.delock)        return false;
+    if (etat.dangers.has("piege")  && !m.piege)         return false;
+    if (etat.dangers.has("fort")   && m.difficulte !== "fort") return false;
+    if (etat.dangers.has("perso")  && !note(m.nom))     return false;
+    // Les notes changent en cours de route : on les cherche à part de
+    // l'index figé au chargement.
+    if (q && !m._index.includes(q) && !sansAccent(note(m.nom)).includes(q)) return false;
+    return true;
+  }).sort((a, b) => alphabetique.compare(a.nom, b.nom));
+}
+
+/* -------------------------- RENDU -------------------------- */
+
+function rendre() {
+  etat.resultats = filtrer();
+  const n = etat.resultats.length;
+
+  $compteur.textContent = n === 0 ? "Aucun résultat"
+                        : n === 1 ? "1 monstre"
+                        : `${n} monstres`;
+
+  if (n === 0) {
+    $grille.innerHTML = `<p class="vide">Aucun monstre ne correspond.<br>Essayez un autre nom, ou retirez un filtre.</p>`;
+    return;
+  }
+
+  $grille.innerHTML = etat.resultats.map((m, i) => {
+    const cat = CATEGORIES[m.categorie];
+    const badges = [
+      // La note perso vient en premier : c'est votre propre synthèse
+      note(m.nom)      ? `<span class="badge b-perso"><svg><use href="#i-perso"/></svg></span>` : "",
+      m.os === true    ? `<span class="badge b-os"><svg><use href="#i-os"/></svg></span>` : "",
+      m.invul === true ? `<span class="badge b-invul"><svg><use href="#i-invul"/></svg></span>` : "",
+      m.delock         ? `<span class="badge b-delock"><svg><use href="#i-delock"/></svg></span>` : "",
+      m.piege          ? `<span class="badge b-piege"><svg><use href="#i-piege"/></svg></span>` : ""
+    ].join("");
+
+    const ce = classeElement(m.element);
+
+    return `
+      <button class="carte d-${m.difficulte || 'inconnue'}" data-i="${i}" type="button">
+        <span class="bande"></span>
+        <span class="carte-texte">
+          <span class="carte-nom">${m.nom}</span>
+          <span class="carte-sous">
+            <svg><use href="#${cat.icone}"/></svg>${cat.court}
+            <span class="point">·</span>
+            <span class="pastille-diff">${m.difficulte || "inconnue"}</span>
+            ${ce ? `<span class="point">·</span><span class="elem-rond ${ce}"></span>` : ""}
+          </span>
+        </span>
+        <span class="badges">${badges}</span>
+      </button>`;
+  }).join("");
+
+  $grille.querySelectorAll(".carte").forEach(c =>
+    c.addEventListener("click", () => ouvrirFiche(+c.dataset.i)));
+}
+
+/* -------------------------- FICHE -------------------------- */
+
+/* Rend un champ oui / non / non documenté.
+   La distinction compte : « non documenté » n'est pas une réponse négative. */
+function rendreBloc(valeur, detail, classe, icone, titre, titreNegatif, texteOui) {
+  if (valeur === null) {
+    return `<div class="bloc b-note">
+      <div class="bloc-titre"><svg><use href="#${icone}"/></svg>${titre} — non documenté</div>
+      <p class="inconnu">L'information n'a pas été trouvée. Ce n'est pas un « non » : restez prudent.${detail ? " " + detail : ""}</p>
+    </div>`;
+  }
+  if (valeur === true) {
+    return `<div class="bloc ${classe}">
+      <div class="bloc-titre"><svg><use href="#${icone}"/></svg>${titre}</div>
+      <p>${detail || texteOui}</p>
+    </div>`;
+  }
+  if (detail) {
+    return `<div class="bloc b-note">
+      <div class="bloc-titre"><svg><use href="#${icone}"/></svg>${titreNegatif}</div>
+      <p>${detail}</p>
+    </div>`;
+  }
+  return "";
+}
+
+function ouvrirFiche(i) {
+  const m = etat.resultats[i];
+  if (!m) return;
+  const cat = CATEGORIES[m.categorie];
+  const ce = classeElement(m.element);
+
+  const meta = [
+    `<span>${cat.label}</span>`,
+    `<span class="sep">·</span>`,
+    `<span class="pastille-diff">${m.difficulte ? "Difficulté " + m.difficulte : "Difficulté inconnue"}</span>`,
+    m.score ? `<span class="sep">·</span><span>${m.score}<em style="opacity:.6">/2040</em></span>` : "",
+    m.element ? `<span class="sep">·</span><span class="elem-pastille"><span class="elem-rond ${ce}"></span>${m.element}</span>` : "",
+    m.pv ? `<span class="sep">·</span><span>${m.pv.toLocaleString("fr-FR")} PV</span>` : ""
+  ].join(" ");
+
+  $entete.innerHTML = `
+    <div class="feuille-titres">
+      <h2 class="fiche-nom" id="fiche-nom">${m.nom}</h2>
+      ${m.aberration ? `<p class="fiche-aberration">${m.aberration}</p>` : ""}
+      <div class="fiche-meta d-${m.difficulte || 'inconnue'}">${meta}</div>
+    </div>
+    <button class="fermer" type="button" aria-label="Fermer">&times;</button>`;
+
+  const tactiques = m.tactiques || [];
+
+  $corps.innerHTML = `
+    <div id="zone-note"></div>
+
+    ${m.piege ? `<div class="bloc b-piege">
+      <div class="bloc-titre"><svg><use href="#i-piege"/></svg>Piège à éviter</div>
+      <p>${m.piege}</p>
+    </div>` : ""}
+
+    ${rendreBloc(m.os, m.osDetail, "b-os", "i-os",
+                 "Peut tuer en un coup", "Pas d'OS direct",
+                 "Dispose d'une mécanique pouvant tuer un personnage en une fois.")}
+
+    ${rendreBloc(m.invul, m.invulDetail, "b-invul", "i-invul",
+                 "Invulnérabilité", "Pas d'invulnérabilité",
+                 "Dispose d'une invulnérabilité ou d'un bouclier.")}
+
+    ${m.delock ? `<div class="bloc b-delock">
+      <div class="bloc-titre"><svg><use href="#i-delock"/></svg>Comment le délock</div>
+      <p>${m.delock}</p>
+    </div>` : ""}
+
+    ${tactiques.length ? `<div class="bloc b-tactique">
+      <div class="bloc-titre"><svg><use href="#i-tactique"/></svg>Conseils tactiques</div>
+      <ul>${tactiques.map(t => `<li>${t}</li>`).join("")}</ul>
+    </div>` : ""}
+
+    ${m.resistances ? `<div class="bloc b-resist">
+      <div class="bloc-titre"><svg><use href="#i-resist"/></svg>Résistances</div>
+      <p>${m.resistances}</p>
+    </div>` : ""}
+
+    ${m.effets ? `<div class="bloc b-effets">
+      <div class="bloc-titre"><svg><use href="#i-effet"/></svg>Mécaniques</div>
+      <p>${m.effets}</p>
+    </div>` : ""}
+
+    ${m.note ? `<div class="bloc b-note">
+      <div class="bloc-titre">Note</div>
+      <p>${m.note}</p>
+    </div>` : ""}
+
+    ${m.source ? `<p class="fiche-source">Source : <a href="${m.source}" target="_blank" rel="noopener noreferrer">${new URL(m.source).hostname}</a></p>` : ""}
+  `;
+
+  $entete.querySelector(".fermer").addEventListener("click", fermerFiche);
+  etat.monstreOuvert = m;
+  rendreNote(m, false);
+  $corps.scrollTop = 0;
+
+  $feuille.classList.add("ouvert");
+  $feuille.setAttribute("aria-hidden", "false");
+  $voile.classList.add("ouvert");
+  document.body.style.overflow = "hidden";
+  etat.ouverte = true;
+
+  /* On empile une entrée d'historique : le bouton (ou le geste) Retour
+     referme la fiche au lieu de quitter l'application. */
+  history.pushState({ fiche: true }, "");
+}
+
+/* ------------------- ÉDITEUR DE NOTE PERSO ------------------- */
+/* Deux états dans le même emplacement : lecture (ou invite discrète
+   si vide) et édition. Pas de navigation, pas de fenêtre en plus. */
+
+let minuteurNote = null;
+
+function echapper(t) {
+  return String(t).replace(/[&<>"]/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+function rendreNote(m, enEdition) {
+  const zone = document.getElementById("zone-note");
+  if (!zone) return;
+  const actuelle = note(m.nom);
+
+  if (!enEdition) {
+    zone.innerHTML = actuelle
+      ? `<div class="bloc b-note-perso">
+           <div class="bloc-titre"><svg><use href="#i-perso"/></svg>Ma note</div>
+           <p class="note-texte">${echapper(actuelle)}</p>
+           <div class="note-actions">
+             <span class="etat"></span>
+             <button type="button" class="bouton-note" id="editer-note">Modifier</button>
+           </div>
+         </div>`
+      : `<button type="button" class="ajouter-note" id="editer-note">
+           <svg><use href="#i-perso"/></svg>Ajouter ma note (ma classe, mon expérience…)
+         </button>`;
+    zone.querySelector("#editer-note").addEventListener("click", () => rendreNote(m, true));
+    return;
+  }
+
+  zone.innerHTML = `
+    <div class="bloc b-note-perso">
+      <div class="bloc-titre"><svg><use href="#i-perso"/></svg>Ma note</div>
+      <textarea id="champ-note" placeholder="Ce qui marche pour ta classe, l'ordre de kill, ce que tu as raté la dernière fois…">${echapper(actuelle)}</textarea>
+      <div class="note-actions">
+        <span class="etat" id="etat-note"></span>
+        ${actuelle ? `<button type="button" class="bouton-note danger" id="supprimer-note">Supprimer</button>` : ""}
+        <button type="button" class="bouton-note principal" id="fermer-note">Terminé</button>
+      </div>
+    </div>`;
+
+  const champ = zone.querySelector("#champ-note");
+  const etatTexte = zone.querySelector("#etat-note");
+
+  const grandir = () => {
+    champ.style.height = "auto";
+    champ.style.height = Math.min(champ.scrollHeight, 320) + "px";
+  };
+
+  const enregistrer = () => {
+    const ok = definirNote(m.nom, champ.value);
+    etatTexte.textContent = ok ? "Enregistré" : "Échec de l'enregistrement";
+    rendre();  // le badge de la carte suit
+  };
+
+  champ.addEventListener("input", () => {
+    grandir();
+    etatTexte.textContent = "Modification…";
+    clearTimeout(minuteurNote);
+    minuteurNote = setTimeout(enregistrer, 500);
+  });
+
+  // Filet de sécurité : on n'attend pas le minuteur si le champ perd le focus
+  champ.addEventListener("blur", () => { clearTimeout(minuteurNote); enregistrer(); });
+
+  zone.querySelector("#fermer-note").addEventListener("click", () => {
+    clearTimeout(minuteurNote);
+    enregistrer();
+    rendreNote(m, false);
+  });
+
+  const sup = zone.querySelector("#supprimer-note");
+  if (sup) sup.addEventListener("click", () => {
+    if (!confirm(`Supprimer votre note sur ${m.nom} ?`)) return;
+    clearTimeout(minuteurNote);
+    definirNote(m.nom, "");
+    rendre();
+    rendreNote(m, false);
+  });
+
+  grandir();
+  champ.focus();
+  // Le clavier mobile masque le bas de l'écran : on ramène le champ en vue
+  setTimeout(() => champ.scrollIntoView({ block: "center", behavior: "smooth" }), 120);
+}
+
+function fermerFiche({ viaHistorique = false } = {}) {
+  if (!etat.ouverte) return;
+  // Une saisie en cours ne doit jamais être perdue à la fermeture
+  const champ = document.getElementById("champ-note");
+  if (champ && etat.monstreOuvert) {
+    clearTimeout(minuteurNote);
+    definirNote(etat.monstreOuvert.nom, champ.value);
+    rendre();
+  }
+  etat.monstreOuvert = null;
+  etat.ouverte = false;
+  $feuille.classList.remove("ouvert");
+  $feuille.setAttribute("aria-hidden", "true");
+  $voile.classList.remove("ouvert");
+  document.body.style.overflow = "";
+  if (!viaHistorique && history.state && history.state.fiche) history.back();
+}
+
+window.addEventListener("popstate", () => {
+  if (etat.ouverte) fermerFiche({ viaHistorique: true });
+});
+
+$voile.addEventListener("click", () => fermerFiche());
+
+/* ------------------ GLISSER POUR REFERMER ------------------ */
+/* Geste natif attendu sur une feuille : on la tire vers le bas.
+   Au-delà de 100 px ou d'un geste rapide, elle se ferme. */
+
+const poignee = document.getElementById("poignee");
+let depart = null;
+
+function debut(y) { depart = y; $feuille.classList.add("glisse"); }
+
+function bouge(y) {
+  if (depart === null) return;
+  const d = Math.max(0, y - depart);
+  $feuille.style.transform = `translateY(${d}px)`;
+  $voile.style.opacity = String(Math.max(0, 1 - d / 400));
+}
+
+function fin(y) {
+  if (depart === null) return;
+  const d = Math.max(0, y - depart);
+  $feuille.classList.remove("glisse");
+  $feuille.style.transform = "";
+  $voile.style.opacity = "";
+  depart = null;
+  if (d > 100) fermerFiche();
+}
+
+poignee.addEventListener("touchstart", e => debut(e.touches[0].clientY), { passive: true });
+poignee.addEventListener("touchmove",  e => bouge(e.touches[0].clientY), { passive: true });
+poignee.addEventListener("touchend",   e => fin(e.changedTouches[0].clientY));
+
+/* Échap referme aussi, pour les claviers physiques */
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (etat.ouverte) fermerFiche();
+  else if ($recherche.value) { $recherche.value = ""; majRecherche(); }
+});
+
+/* ------------------------ RECHERCHE ------------------------ */
+
+function majRecherche() {
+  etat.texte = $recherche.value;
+  $vider.classList.toggle("visible", !!etat.texte);
+  rendre();
+}
+
+$recherche.addEventListener("input", majRecherche);
+$vider.addEventListener("click", () => {
+  $recherche.value = "";
+  majRecherche();
+  $recherche.focus();
+});
+
+/* Sur mobile, valider referme le clavier plutôt que d'ouvrir un résultat :
+   on veut voir la liste filtrée, pas être enfermé dans une fiche. */
+$recherche.addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); $recherche.blur(); }
+});
+
+/* ------------------ SAUVEGARDE DES NOTES ------------------- */
+/* Le stockage local peut être vidé par le navigateur ou par un
+   nettoyage manuel : l'export est le seul filet de sécurité. */
+
+function majResumeNotes() {
+  const n = Object.keys(NOTES).length;
+  const el = document.getElementById("resume-notes");
+  if (!el) return;
+  el.textContent = n === 0 ? "Aucune note pour l'instant."
+                 : n === 1 ? "1 monstre annoté."
+                 : `${n} monstres annotés.`;
+}
+
+document.getElementById("exporter-notes").addEventListener("click", () => {
+  if (!Object.keys(NOTES).length) { alert("Vous n'avez encore aucune note à exporter."); return; }
+  const donnees = {
+    application: "bestiaire-des-songes",
+    version: 1,
+    exporte: new Date().toISOString(),
+    notes: NOTES
+  };
+  const blob = new Blob([JSON.stringify(donnees, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `mes-notes-songes-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById("importer-notes").addEventListener("click", () =>
+  document.getElementById("fichier-notes").click());
+
+document.getElementById("fichier-notes").addEventListener("change", async (e) => {
+  const fichier = e.target.files && e.target.files[0];
+  e.target.value = "";           // permet de réimporter le même fichier
+  if (!fichier) return;
+
+  let donnees;
+  try {
+    donnees = JSON.parse(await fichier.text());
+  } catch {
+    alert("Fichier illisible : ce n'est pas un export de notes valide.");
+    return;
+  }
+
+  const entrantes = donnees && donnees.notes;
+  if (!entrantes || typeof entrantes !== "object" || Array.isArray(entrantes)) {
+    alert("Fichier invalide : aucune note trouvée dedans.");
+    return;
+  }
+
+  // On ne garde que les monstres qui existent encore, pour ne pas
+  // accumuler des notes orphelines après une mise à jour des données.
+  const connus = new Set(MONSTRES.map((m) => m.nom));
+  const retenues = {};
+  let ignorees = 0;
+  for (const [nom, texte] of Object.entries(entrantes)) {
+    if (connus.has(nom) && typeof texte === "string" && texte.trim()) retenues[nom] = texte.trim();
+    else ignorees++;
+  }
+
+  const n = Object.keys(retenues).length;
+  if (!n) { alert("Aucune note exploitable dans ce fichier."); return; }
+
+  const ecrasees = Object.keys(retenues).filter((nom) => NOTES[nom]).length;
+  const message = `Importer ${n} note${n > 1 ? "s" : ""} ?`
+    + (ecrasees ? (ecrasees > 1
+        ? `\n\n${ecrasees} de vos notes actuelles seront remplacées.`
+        : `\n\n1 de vos notes actuelles sera remplacée.`) : "")
+    + (ignorees ? (ignorees > 1
+        ? `\n${ignorees} entrées ignorées : monstres inconnus.`
+        : `\n1 entrée ignorée : monstre inconnu.`) : "");
+  if (!confirm(message)) return;
+
+  NOTES = { ...NOTES, ...retenues };
+  if (!ecrireNotes()) { alert("Enregistrement impossible sur cet appareil."); return; }
+  majResumeNotes();
+  rendre();
+  alert(`${n} note${n > 1 ? "s" : ""} importée${n > 1 ? "s" : ""}.`);
+});
+
+/* ---------------------- INSTALLATION ----------------------- */
+
+const $installer = document.getElementById("installer");
+let invite = null;
+
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  invite = e;
+  if (localStorage.getItem("install-refuse") !== "1") {
+    $installer.classList.add("visible");
+  }
+});
+
+document.getElementById("faire-install").addEventListener("click", async () => {
+  $installer.classList.remove("visible");
+  if (!invite) return;
+  invite.prompt();
+  await invite.userChoice;
+  invite = null;
+});
+
+document.getElementById("refuser-install").addEventListener("click", () => {
+  $installer.classList.remove("visible");
+  localStorage.setItem("install-refuse", "1");
+});
+
+window.addEventListener("appinstalled", () => $installer.classList.remove("visible"));
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () =>
+    navigator.serviceWorker.register("sw.js").catch(() => {
+      /* Sans service worker l'application fonctionne quand même,
+         elle n'est simplement plus garantie hors-ligne. */
+    }));
+}
+
+/* ------------------------ DÉMARRAGE ------------------------ */
+
+document.getElementById("sous-titre").innerHTML =
+  `Puits des Songes Infinis &mdash; ${MONSTRES.length} monstres`;
+
+construireFiltres();
+rendre();
+majResumeNotes();
+</script>
+</body>
+</html>
